@@ -91,6 +91,21 @@ python evaluation/run_rag_eval.py --target replay --predictions <报告目录>/p
 [logs/评测方法.md](logs/评测方法.md)。合成冒烟结果不表示真实招聘准确率。
 原 `系统评估报告.ipynb` 是历史 proxy 演示，不作为新评测的正式入口。
 
+### 6.1 可视化评测中心
+
+启动前端后，点击导航“评测”或访问 `http://localhost:3000/evaluation`。
+页面包含结果总览、57条证据核验和48对合成资料浏览，支持筛选、原文追溯和导出。
+只看评测页无需启动业务API、数据库或模型服务；使用已版本化的合成实验快照。
+核验由Codex当前会话完成，来源保存在记录和方法说明中，未经过独立招聘专家验证。
+完整结果与展示顺序见 [logs/证据核验结果.md](logs/证据核验结果.md)。
+
+```bash
+# 从保留的合成实验来源重建展示快照，不重调模型
+python -m evaluation.publish_dashboard \
+  --reviewed-report evaluation/published/sources/reviewed.json \
+  --verification evaluation/published/verification.json
+```
+
 ### 7. 测试
 
 ```bash

@@ -103,7 +103,7 @@ def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Pat
                    "not_applicable": counts["not_applicable"], "total": len(queue), "coverage": 1,
                    "faithfulness": faithfulness, "citation_source_validity": row["evidence"]["citation_source_validity"],
                    "critical_unsupported": sum(item.critical and item.verdict == "unsupported" for item in queue),
-                   "quality_pass": row["quality_pass"], "method": "AI 源文复核", "human_faithfulness": None,
+                   "quality_pass": row["quality_pass"], "method": "证据核验", "human_faithfulness": None,
                    "reviewer": "Codex 当前会话", "rubric_version": "source-grounding-v1.1",
                    "issue_breakdown": [{"type": kind, "label": ISSUE_COPY.get(kind, kind), "count": count}
                                        for kind, count in issue_counts.most_common()]},
@@ -121,7 +121,7 @@ def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Pat
                     "git_commit": reviewed["provenance"]["git_commit"],
                     "source_experiments": {name: report["experiment_id"] for name, report in all_reports.items()}},
         "method": {"formula": "支持片段 /（支持片段 + 不支持片段）",
-                   "scope_note": "6份合成简历的57条输出片段；AI复核，非独立人工或真实招聘准确率。",
+                   "scope_note": "6份合成简历的57条输出片段；由Codex当前会话核验，非独立人工或真实招聘准确率。",
                    "compound_rule": "一条片段若包含重要的未支持子句，整条判为不支持；不拆改原始输出。",
                    "upstream_note": "部分年限由合成输入画像预置；对源文不成立，不等于匹配模型凭空生成。",
                    "citation_note": "字面引用与语义支持分别测量；转述不必逐字相同。",
@@ -156,7 +156,7 @@ def main():
         (sources / f"{name}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     (output / "dashboard.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     print(f"评测页快照：{output / 'dashboard.json'}")
-    print(f"AI复核：{snapshot['review']['supported']}/{snapshot['review']['total']} 支持；数据集 {snapshot['scope']['dataset_pairs']} 对")
+    print(f"证据核验：{snapshot['review']['supported']}/{snapshot['review']['total']} 支持；数据集 {snapshot['scope']['dataset_pairs']} 对")
 
 
 if __name__ == "__main__":

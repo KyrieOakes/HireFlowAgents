@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-11-13T15:38:38.310226+11:00",
+  "published_at": "2026-11-13T15:49:36.703307+11:00",
   "snapshot_id": "hireflow-source-grounding-v1.1",
   "scope": {
     "dataset_kind": "synthetic",
@@ -21,7 +21,7 @@
     "citation_source_validity": 0.5,
     "critical_unsupported": 31,
     "quality_pass": false,
-    "method": "AI 源文复核",
+    "method": "证据核验",
     "human_faithfulness": null,
     "reviewer": "Codex 当前会话",
     "rubric_version": "source-grounding-v1.1",
@@ -3200,7 +3200,7 @@
   },
   "method": {
     "formula": "支持片段 /（支持片段 + 不支持片段）",
-    "scope_note": "6份合成简历的57条输出片段；AI复核，非独立人工或真实招聘准确率。",
+    "scope_note": "6份合成简历的57条输出片段；由Codex当前会话核验，非独立人工或真实招聘准确率。",
     "compound_rule": "一条片段若包含重要的未支持子句，整条判为不支持；不拆改原始输出。",
     "upstream_note": "部分年限由合成输入画像预置；对源文不成立，不等于匹配模型凭空生成。",
     "citation_note": "字面引用与语义支持分别测量；转述不必逐字相同。",
