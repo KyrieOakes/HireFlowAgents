@@ -187,7 +187,7 @@ class Prediction(StrictModel):
 
 
 class ClaimReview(StrictModel):
-    """人工复核绑定预测哈希和断言 ID，防止旧结果的评语误用到新输出。"""
+    """复核绑定预测哈希与断言 ID；显式标记人工、AI 或未声明来源。"""
 
     case_id: str
     repetition: int = Field(ge=1)
@@ -200,10 +200,17 @@ class ClaimReview(StrictModel):
     critical: bool = False
     text: str = ""
     fields: list[str] = Field(default_factory=list)
+    reviewer_type: Literal["human", "ai", "unspecified"] = "unspecified"
+    reviewer_model: str = ""
+    rubric_version: str = ""
+    source_excerpts: list[str] = Field(default_factory=list)
+    issue_type: str = ""
 
     @model_validator(mode="after")
     def reviewed_by_person(self):
-        """未填 verdict 可以作为待标注模板；已评分则必须说明是谁和为什么。"""
+        """已评分需说明来源与理由；AI 复核还必须声明模型/会话来源。"""
         if self.verdict is not None and (not self.reviewer.strip() or not self.reason.strip()):
             raise ValueError("已评分的断言必须填写 reviewer 和 reason")
+        if self.verdict is not None and self.reviewer_type == "ai" and not self.reviewer_model.strip():
+            raise ValueError("AI 复核必须填写 reviewer_model，不能冒充独立人工")
         return self

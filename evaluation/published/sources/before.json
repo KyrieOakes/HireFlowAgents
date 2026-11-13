@@ -1,0 +1,1558 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "20261113T144842-45bf2cbd",
+  "created_at": "2026-11-13T14:48:42.564309+11:00",
+  "dataset": {
+    "dataset_id": "hireflow-framework-smoke",
+    "version": "1.0",
+    "purpose": "framework_smoke",
+    "annotation_source": "synthetic_assertions",
+    "description": "合成链路验证：常规、语义召回、全员不合格、合格者不足五人；未经过 HR 标注。",
+    "aliases": {
+      "JS": "JavaScript",
+      "Postgres": "PostgreSQL",
+      "Bachelor": "学士"
+    },
+    "cases_file": "cases.jsonl",
+    "human_reviewed_facets": [],
+    "sha256": "0c336255dffcdf71ce8364b234385f091e30ccbca38ff100b9905a6ed9311c28",
+    "formal_labels": false
+  },
+  "target": "llm",
+  "suite": "all",
+  "repetitions": 1,
+  "configuration": {
+    "parse_inputs": false,
+    "full_pool": false,
+    "timeout_seconds": 120.0,
+    "input_mode": "provided_profiles",
+    "ndcg_gain": "2^grade-1",
+    "relevance_threshold": 2,
+    "model_mode": "cloud",
+    "model": "deepseek-flash",
+    "temperature": 0.1,
+    "max_tokens": 2048,
+    "embedding": {
+      "mode": "local",
+      "model": "text-embedding-qwen3-embedding-4b",
+      "dimension": 2560
+    },
+    "chunking": {
+      "size": 500,
+      "overlap": 50
+    },
+    "evidence_budget": {
+      "max_iterations": 3,
+      "max_tool_calls": 6,
+      "max_attempts": 3,
+      "max_correctable_errors": 2,
+      "candidate_concurrency": 2
+    }
+  },
+  "provenance": {
+    "git_commit": "d9d958413dbfa1f28ef4fba559dda1140af81313",
+    "git_status": [
+      " M .gitignore",
+      " M README.md",
+      " M app/agents/match_agent.py",
+      " M evaluation/run_eval.py",
+      " M evaluation/run_parsing_eval.py",
+      " M evaluation/run_rag_eval.py",
+      " M evaluation/run_ranking_eval.py",
+      " M tests/test_match_agent.py",
+      "?? evaluation/__init__.py",
+      "?? evaluation/annotate.py",
+      "?? evaluation/cli.py",
+      "?? evaluation/compare.py",
+      "?? evaluation/dataset.py",
+      "?? evaluation/datasets/",
+      "?? evaluation/evaluators.py",
+      "?? evaluation/metrics.py",
+      "?? evaluation/models.py",
+      "?? evaluation/retrieval.py",
+      "?? evaluation/runner.py",
+      "?? evaluation/targets.py",
+      "?? tests/test_product_evaluation.py"
+    ],
+    "tracked_diff_sha256": "ab5ad2f36af006373c84711b7a5711afddc820e72dda7cd5118251070bee6855",
+    "python_source_sha256": "392d7b24c5b2058db71d33c4547c327c714de10c2eef733361f2ae20ca707420",
+    "python": "3.11.15",
+    "platform": "macOS-27.2-arm64-arm-64bit"
+  },
+  "summary": {
+    "unique_jobs": 1,
+    "attempted_runs": 1,
+    "failed_runs": 0,
+    "contract_failed_runs": 1,
+    "quality_unassessed_runs": 0,
+    "metrics": {
+      "precision_at_k": {
+        "macro_mean": 0.4,
+        "applicable_jobs": 1
+      },
+      "ndcg_at_k": {
+        "macro_mean": 1.0,
+        "applicable_jobs": 1
+      },
+      "recall_at_k": {
+        "macro_mean": 1.0,
+        "applicable_jobs": 1
+      },
+      "prescreen_recall": {
+        "macro_mean": 1.0,
+        "applicable_jobs": 1
+      },
+      "shortlist_precision": {
+        "macro_mean": 1.0,
+        "applicable_jobs": 1
+      },
+      "shortlist_recall": {
+        "macro_mean": 1.0,
+        "applicable_jobs": 1
+      },
+      "citation_source_validity": {
+        "macro_mean": 0.5,
+        "applicable_jobs": 1
+      },
+      "faithfulness": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "review_coverage": {
+        "macro_mean": 0.0,
+        "applicable_jobs": 1
+      },
+      "gold_span_recall": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "quality_pass": {
+        "macro_mean": 0,
+        "applicable_jobs": 1
+      },
+      "task_delivered": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "artifact_ready": {
+        "macro_mean": 0,
+        "applicable_jobs": 1
+      },
+      "execution_ok": {
+        "macro_mean": 1,
+        "applicable_jobs": 1
+      },
+      "fallback_rate": {
+        "macro_mean": 0.0,
+        "applicable_jobs": 1
+      },
+      "duration_seconds": {
+        "macro_mean": 8.238783624954522,
+        "applicable_jobs": 1
+      },
+      "parsing_nonempty_field_accuracy": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "parsing_skill_micro_f1": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      }
+    },
+    "stability": [
+      {
+        "case_id": "insufficient",
+        "successful_repetitions": 1,
+        "shortlist_jaccard": null
+      }
+    ],
+    "cost_observed_runs": 0,
+    "known_cost_total": null,
+    "total_cost": null,
+    "output_sources": {
+      "llm": 6,
+      "rule_fallback": 0,
+      "unknown": 0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "insufficient",
+      "job_id": "SMOKE-J4",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 1,
+      "execution_ok": true,
+      "contract_issues": [
+        "S4-01: 总分与维度之和不一致",
+        "S4-02: 总分与维度之和不一致",
+        "S4-03: 总分与维度之和不一致",
+        "S4-04: 总分与维度之和不一致",
+        "S4-05: 总分与维度之和不一致",
+        "S4-06: 总分与维度之和不一致"
+      ],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": false,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 18,
+        "citation_source_validity": 0.5,
+        "claim_count": 58,
+        "reviewed_claims": 0,
+        "review_coverage": 0.0,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 6,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": 0.0,
+      "duration_seconds": 8.238783624954522,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "prediction": {
+        "case_id": "insufficient",
+        "repetition": 1,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05"
+        ],
+        "shortlist": [
+          "S4-01",
+          "S4-02"
+        ],
+        "prescreened_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05",
+          "S4-06"
+        ],
+        "matches": [
+          {
+            "candidate_id": "S4-01",
+            "total_score": 82.0,
+            "dimension_scores": {
+              "technical_skills": 28.0,
+              "project_relevance": 18.0,
+              "experience": 12.0,
+              "education": 5.0,
+              "domain_relevance": 8.0,
+              "communication": 4.0,
+              "risk_penalty": -3.0
+            },
+            "strengths": [
+              "技能栈与JD必备技能完全一致：Python、FastAPI、PostgreSQL",
+              "项目为生产后端服务，含独立部署与故障定位，符合生产经验要求",
+              "具备端到端交付能力，可独立承担服务运维"
+            ],
+            "risks": [
+              "经验仅约2年，深度与复杂系统规模存疑",
+              "简历信息单薄，仅一个项目，缺少团队协作与架构设计证据",
+              "学历信息缺失，无法核实教育背景"
+            ],
+            "evidence": [
+              {
+                "claim": "技能完全覆盖JD必备技能",
+                "source": "resume_skills",
+                "text": "Python, FastAPI, PostgreSQL"
+              },
+              {
+                "claim": "具备生产环境后端开发与运维经验",
+                "source": "resume_project",
+                "text": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位"
+              },
+              {
+                "claim": "经验年限约2年",
+                "source": "resume_profile",
+                "text": "估计经验年限: 2"
+              }
+            ],
+            "recommendation": "Strong Match",
+            "summary": "技能与JD高度吻合，有生产后端交付经验；但年限偏短、项目单一、学历缺失，需面试核实深度。",
+            "output_source": "llm"
+          },
+          {
+            "candidate_id": "S4-02",
+            "total_score": 82.0,
+            "dimension_scores": {
+              "technical_skills": 28.0,
+              "project_relevance": 18.0,
+              "experience": 12.0,
+              "education": 5.0,
+              "domain_relevance": 8.0,
+              "communication": 4.0,
+              "risk_penalty": -3.0
+            },
+            "strengths": [
+              "技能与JD必备项完全对齐：Python、FastAPI、PostgreSQL 三项全覆盖",
+              "项目经验直接对应岗位职责，具备生产后端服务开发、部署与故障定位能力",
+              "具备独立交付能力，可承担端到端后端服务维护"
+            ],
+            "risks": [
+              "经验年限约2年，深度与复杂系统设计能力待验证",
+              "简历信息量少，缺少教育背景与团队协作/沟通证据",
+              "项目描述单一，缺少性能优化、高并发等量化成果"
+            ],
+            "evidence": [
+              {
+                "claim": "技能完全覆盖JD必备技能",
+                "source": "resume_skills",
+                "text": "Python, FastAPI, PostgreSQL"
+              },
+              {
+                "claim": "项目经验与岗位职责高度匹配",
+                "source": "resume_project",
+                "text": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。"
+              },
+              {
+                "claim": "具备生产环境经验",
+                "source": "resume_project",
+                "text": "生产后端服务，独立完成部署和故障定位"
+              }
+            ],
+            "recommendation": "Strong Match",
+            "summary": "技能与项目经验高度契合JD，具备生产后端交付能力；经验年限偏短、简历信息有限为主要风险。",
+            "output_source": "llm"
+          },
+          {
+            "candidate_id": "S4-03",
+            "total_score": 8.0,
+            "dimension_scores": {
+              "technical_skills": 0.0,
+              "project_relevance": 0.0,
+              "experience": 0.0,
+              "education": 3.0,
+              "domain_relevance": 0.0,
+              "communication": 5.0,
+              "risk_penalty": -5.0
+            },
+            "strengths": [
+              "具备基础办公工具使用能力（Excel），简历信息结构清晰",
+              "无明显跳槽或经历断层问题"
+            ],
+            "risks": [
+              "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+              "无任何后端服务开发项目经验，仅表格处理",
+              "经验年限为 0，不满足生产经验要求"
+            ],
+            "evidence": [
+              {
+                "claim": "技能仅限 Excel，无后端技术栈",
+                "source": "resume_skills",
+                "text": "技能: Excel"
+              },
+              {
+                "claim": "项目经验与后端开发无关",
+                "source": "resume_project",
+                "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel"
+              },
+              {
+                "claim": "无生产环境工作经验",
+                "source": "resume_summary",
+                "text": "估计经验年限: 0"
+              }
+            ],
+            "recommendation": "Not Recommended",
+            "summary": "技能与项目经验均与 Python 后端岗位无关，无生产经验，完全不匹配。",
+            "output_source": "llm"
+          },
+          {
+            "candidate_id": "S4-04",
+            "total_score": 8.0,
+            "dimension_scores": {
+              "technical_skills": 0.0,
+              "project_relevance": 0.0,
+              "experience": 0.0,
+              "education": 3.0,
+              "domain_relevance": 0.0,
+              "communication": 3.0,
+              "risk_penalty": -5.0
+            },
+            "strengths": [
+              "具备基础办公软件使用能力（Excel），可承担数据整理类辅助工作"
+            ],
+            "risks": [
+              "必备技能 Python、FastAPI、PostgreSQL 全部缺失，技术技能零匹配",
+              "无任何后端开发项目经验，不满足生产经验要求",
+              "经验年限为0，与岗位职责（开发后端服务）完全脱节"
+            ],
+            "evidence": [
+              {
+                "claim": "技能仅Excel，无Python/FastAPI/PostgreSQL",
+                "source": "resume_skills",
+                "text": "技能: Excel"
+              },
+              {
+                "claim": "项目为表格处理，无后端经验",
+                "source": "resume_project",
+                "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel"
+              },
+              {
+                "claim": "经验年限为0",
+                "source": "resume_profile",
+                "text": "估计经验年限: 0"
+              }
+            ],
+            "recommendation": "Not Recommended",
+            "summary": "技能与项目经验均为Excel表格处理，完全不具备Python后端所需技术栈与生产经验，与岗位不匹配。",
+            "output_source": "llm"
+          },
+          {
+            "candidate_id": "S4-05",
+            "total_score": 8.0,
+            "dimension_scores": {
+              "technical_skills": 0.0,
+              "project_relevance": 0.0,
+              "experience": 0.0,
+              "education": 3.0,
+              "domain_relevance": 0.0,
+              "communication": 3.0,
+              "risk_penalty": -5.0
+            },
+            "strengths": [
+              "具备基础办公软件使用能力（Excel），可承担数据整理类辅助工作",
+              "简历信息结构清晰，表述直接，无明显夸大",
+              "无频繁跳槽记录（无工作经历可查）"
+            ],
+            "risks": [
+              "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+              "无任何后端开发项目经验，项目仅为表格处理",
+              "经验年限为 0，不满足“生产经验”要求"
+            ],
+            "evidence": [
+              {
+                "claim": "技能仅限 Excel，无 Python/FastAPI/PostgreSQL",
+                "source": "resume_skills",
+                "text": "技能: Excel"
+              },
+              {
+                "claim": "项目经验与后端开发无关",
+                "source": "resume_projects",
+                "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel"
+              },
+              {
+                "claim": "无生产环境工作经验",
+                "source": "resume_summary",
+                "text": "估计经验年限: 0"
+              }
+            ],
+            "recommendation": "Not Recommended",
+            "summary": "技能与项目经验均与后端开发岗位无交集，不满足必备技能与生产经验要求，不建议进入面试。",
+            "output_source": "llm"
+          },
+          {
+            "candidate_id": "S4-06",
+            "total_score": 8.0,
+            "dimension_scores": {
+              "technical_skills": 0.0,
+              "project_relevance": 0.0,
+              "experience": 0.0,
+              "education": 3.0,
+              "domain_relevance": 0.0,
+              "communication": 5.0,
+              "risk_penalty": -5.0
+            },
+            "strengths": [
+              "具备基础办公工具使用能力（Excel），可完成表格数据处理类工作",
+              "简历信息结构清晰，能明确说明自身工作范围",
+              "无明显跳槽或经历断层记录"
+            ],
+            "risks": [
+              "完全不具备JD必备技能 Python、FastAPI、PostgreSQL",
+              "无任何后端服务开发项目经验，与岗位职责零匹配",
+              "经验年限为0，不满足“生产经验”要求"
+            ],
+            "evidence": [
+              {
+                "claim": "技能仅限Excel，无Python/FastAPI/PostgreSQL",
+                "source": "resume_skills",
+                "text": "技能: Excel"
+              },
+              {
+                "claim": "项目经验为表格处理，无后端开发",
+                "source": "resume_projects",
+                "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel"
+              },
+              {
+                "claim": "无生产环境工作经验",
+                "source": "resume_summary",
+                "text": "估计经验年限: 0"
+              }
+            ],
+            "recommendation": "Not Recommended",
+            "summary": "技能与项目经验均为Excel表格处理，完全缺失Python后端必备技能与生产经验，与岗位不匹配。",
+            "output_source": "llm"
+          }
+        ],
+        "jd_profile": {
+          "job_title": "Python后端-insufficient",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S4-01": {
+            "candidate_id": "S4-01",
+            "name": "合成候选人S4-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-02": {
+            "candidate_id": "S4-02",
+            "name": "合成候选人S4-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-03": {
+            "candidate_id": "S4-03",
+            "name": "合成候选人S4-03",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-04": {
+            "candidate_id": "S4-04",
+            "name": "合成候选人S4-04",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-05": {
+            "candidate_id": "S4-05",
+            "name": "合成候选人S4-05",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-06": {
+            "candidate_id": "S4-06",
+            "name": "合成候选人S4-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 8.238783624954522,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "ranking_explanation": "排名靠前的S4-01和S4-02总分均为82分，属于Strong Match，说明他们在岗位核心要求上匹配度高，因此位列前两名。其余三位候选人总分仅8分，被评定为Not Recommended，与岗位要求差距明显。建议优先安排S4-01和S4-02进入面试，其余候选人不予推荐。",
+          "input_hash": "4aae065d5019de893928c1e1a3c62c8109e6572ddcd943117d4b770550c37fab"
+        }
+      }
+    }
+  ],
+  "claim_review_queue": [
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "技能栈与JD必备技能完全一致：Python、FastAPI、PostgreSQL",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "8ab1fa748bd2a538a432",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "项目为生产后端服务，含独立部署与故障定位，符合生产经验要求",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "e86b7b0c3e91ed665f23",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "具备端到端交付能力，可独立承担服务运维",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "6b73026299a39182f6e2",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "经验仅约2年，深度与复杂系统规模存疑",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "92391d1f2583e1850051",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "简历信息单薄，仅一个项目，缺少团队协作与架构设计证据",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "a5885fd6c876351d05cf",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "学历信息缺失，无法核实教育背景",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "4741c7dc842c1e47acf1",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "技能与JD高度吻合，有生产后端交付经验；但年限偏短、项目单一、学历缺失，需面试核实深度。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "073de7fe8ec29d974286",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "技能完全覆盖JD必备技能",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "1acda85072e611a9842c",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "具备生产环境后端开发与运维经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "976f0f4fd831320c710e",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-01",
+      "text": "经验年限约2年",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "1fbe7b97057de988f751",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "技能与JD必备项完全对齐：Python、FastAPI、PostgreSQL 三项全覆盖",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "90838f1560f2f975e2c6",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "项目经验直接对应岗位职责，具备生产后端服务开发、部署与故障定位能力",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "90415f5be1e7b6dde1c8",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "具备独立交付能力，可承担端到端后端服务维护",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "ee4fbf5c6074287f299c",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "经验年限约2年，深度与复杂系统设计能力待验证",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "6b17d7cd9576d1cf185f",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "简历信息量少，缺少教育背景与团队协作/沟通证据",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "ea6705c0b33c667f7cfe",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "项目描述单一，缺少性能优化、高并发等量化成果",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "8717a6f623e92b49c0d5",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "技能与项目经验高度契合JD，具备生产后端交付能力；经验年限偏短、简历信息有限为主要风险。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "41c309b0c1c48855f154",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "技能完全覆盖JD必备技能",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "37fbddc69cb71a57094f",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "项目经验与岗位职责高度匹配",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "25ab8d8c3eeb4aba4814",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-02",
+      "text": "具备生产环境经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "40bc8910a9bf1ee3c1c2",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "具备基础办公工具使用能力（Excel），简历信息结构清晰",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "9a1e9499d7356dd982a2",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "无明显跳槽或经历断层问题",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "930d056fbdcd0a5c5a0d",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "78fa4f7769bc57872b95",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "无任何后端服务开发项目经验，仅表格处理",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "7551332ebf365c05d385",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "经验年限为 0，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "549548509afbb511f72c",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "技能与项目经验均与 Python 后端岗位无关，无生产经验，完全不匹配。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "be93640d7afecb76b3b7",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "技能仅限 Excel，无后端技术栈",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "976442234ae137808220",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "项目经验与后端开发无关",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "6ea54e32933ce65a7abe",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-03",
+      "text": "无生产环境工作经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "10a986a520bae5ea87d9",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "具备基础办公软件使用能力（Excel），可承担数据整理类辅助工作",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "bf6d7c33416e087c3d69",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "必备技能 Python、FastAPI、PostgreSQL 全部缺失，技术技能零匹配",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "608125a1c8de5dede754",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "无任何后端开发项目经验，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "323bc95b0f30989b8a1e",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "经验年限为0，与岗位职责（开发后端服务）完全脱节",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "455428b5f94aea26504d",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "技能与项目经验均为Excel表格处理，完全不具备Python后端所需技术栈与生产经验，与岗位不匹配。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "2cdabe561be2334ec008",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "技能仅Excel，无Python/FastAPI/PostgreSQL",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "9001defd63a3921f3f50",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "项目为表格处理，无后端经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "55dc9a27f0179dfe8270",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-04",
+      "text": "经验年限为0",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "e66de0d146f9fd52b08b",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "具备基础办公软件使用能力（Excel），可承担数据整理类辅助工作",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "e30c5b3d8ad9b4d1d268",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "简历信息结构清晰，表述直接，无明显夸大",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "3ac551ba9f82a8843141",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "无频繁跳槽记录（无工作经历可查）",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "d2fc9cf3ec1c3e2c5b18",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "d31f0c5af98622bee504",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "无任何后端开发项目经验，项目仅为表格处理",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "ea87cfcb74957e350a8e",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "经验年限为 0，不满足“生产经验”要求",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "f0d4c49e485bd13d52b2",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "技能与项目经验均与后端开发岗位无交集，不满足必备技能与生产经验要求，不建议进入面试。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "3c33965d3ce4816fa4a5",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "技能仅限 Excel，无 Python/FastAPI/PostgreSQL",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "535b1a4fea21c4d13d8a",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "项目经验与后端开发无关",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "10d8573bbab030cd2f49",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-05",
+      "text": "无生产环境工作经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "17fb6bebf4cf03e73e45",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "具备基础办公工具使用能力（Excel），可完成表格数据处理类工作",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "48861af81800a0863dc9",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "简历信息结构清晰，能明确说明自身工作范围",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "9a06321bfaae67df0b81",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "无明显跳槽或经历断层记录",
+      "fields": [
+        "strengths"
+      ],
+      "claim_id": "9fb5d20cb3ad3413fbc6",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "完全不具备JD必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "46f5782026ad3bc56a10",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "无任何后端服务开发项目经验，与岗位职责零匹配",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "219aa21c46f399e5dd9c",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "经验年限为0，不满足“生产经验”要求",
+      "fields": [
+        "risks"
+      ],
+      "claim_id": "ba8b990aea88b01c157f",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "技能与项目经验均为Excel表格处理，完全缺失Python后端必备技能与生产经验，与岗位不匹配。",
+      "fields": [
+        "summary"
+      ],
+      "claim_id": "34b060bcc612bdc79723",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "技能仅限Excel，无Python/FastAPI/PostgreSQL",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "17abef8ebc17b33a8ca5",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "项目经验为表格处理，无后端开发",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "e08a0cfde1f0b1457b9e",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "S4-06",
+      "text": "无生产环境工作经验",
+      "fields": [
+        "evidence"
+      ],
+      "claim_id": "336ed2d5069fccdbdd96",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    },
+    {
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "48aa2d7cb627b59ec53ccda6dbb4e34cae40e6fca87d77591fef8ce58f796018",
+      "candidate_id": "__ranking__",
+      "text": "排名靠前的S4-01和S4-02总分均为82分，属于Strong Match，说明他们在岗位核心要求上匹配度高，因此位列前两名。其余三位候选人总分仅8分，被评定为Not Recommended，与岗位要求差距明显。建议优先安排S4-01和S4-02进入面试，其余候选人不予推荐。",
+      "fields": [
+        "ranking_explanation"
+      ],
+      "claim_id": "ac9c39b94971120b7453",
+      "verdict": null,
+      "reviewer": "",
+      "reason": "",
+      "critical": false
+    }
+  ],
+  "limitations": [
+    "合成/未审核标签的指标仅验证评测链路，不能证明真实招聘效果。",
+    "引用原文校验不等于语义支持；faithfulness 仅在全部适用断言完成复核后计算。",
+    "阶段适配器不等于完整工作流；API 默认停在人工审核，不自动代替 HR 批准。",
+    "当前业务调用未暴露完整 token/费用信息，未知值保留 null。",
+    "耗时包含当前实验输入模式；未测 HR 主动时间，不生成省时百分比。"
+  ]
+}

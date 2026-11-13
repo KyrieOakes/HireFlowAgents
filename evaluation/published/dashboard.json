@@ -1,0 +1,3207 @@
+{
+  "schema_version": "1.1",
+  "published_at": "2026-11-13T15:27:10.932306+11:00",
+  "snapshot_id": "hireflow-source-grounding-v1.1",
+  "scope": {
+    "dataset_kind": "synthetic",
+    "reviewer_type": "ai",
+    "reviewed_case_id": "insufficient",
+    "reviewed_candidates": 6,
+    "dataset_cases": 4,
+    "dataset_pairs": 48,
+    "formal_labels": false
+  },
+  "review": {
+    "supported": 25,
+    "unsupported": 32,
+    "not_applicable": 0,
+    "total": 57,
+    "coverage": 1,
+    "faithfulness": 0.43859649122807015,
+    "citation_source_validity": 0.5,
+    "critical_unsupported": 31,
+    "quality_pass": false,
+    "method": "AI 源文复核",
+    "human_faithfulness": null,
+    "reviewer": "Codex 当前会话",
+    "rubric_version": "source-grounding-v1.1",
+    "issue_breakdown": [
+      {
+        "type": "missing_as_negative",
+        "label": "把未披露写成不具备",
+        "count": 21
+      },
+      {
+        "type": "profile_source_mismatch",
+        "label": "画像年限缺少原文依据",
+        "count": 7
+      },
+      {
+        "type": "unsupported_seniority",
+        "label": "年限或资历判断缺少依据",
+        "count": 3
+      },
+      {
+        "type": "capability_overreach",
+        "label": "从局部经历外推整体能力",
+        "count": 1
+      }
+    ]
+  },
+  "comparison": {
+    "before": {
+      "experiment_id": "20261113T144842-45bf2cbd",
+      "label": "模型自报总分",
+      "candidate_count": 6,
+      "score_issues": 6,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "duration_seconds": 8.238783624954522,
+      "output_sources": {
+        "llm": 6,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "configuration": {
+        "parse_inputs": false,
+        "full_pool": false,
+        "timeout_seconds": 120.0,
+        "input_mode": "provided_profiles",
+        "ndcg_gain": "2^grade-1",
+        "relevance_threshold": 2,
+        "model_mode": "cloud",
+        "model": "deepseek-flash",
+        "temperature": 0.1,
+        "max_tokens": 2048,
+        "embedding": {
+          "mode": "local",
+          "model": "text-embedding-qwen3-embedding-4b",
+          "dimension": 2560
+        },
+        "chunking": {
+          "size": 500,
+          "overlap": 50
+        },
+        "evidence_budget": {
+          "max_iterations": 3,
+          "max_tool_calls": 6,
+          "max_attempts": 3,
+          "max_correctable_errors": 2,
+          "candidate_concurrency": 2
+        }
+      },
+      "created_at": "2026-11-13T14:48:42.564309+11:00"
+    },
+    "after": {
+      "experiment_id": "20261113T145433-a98df87c",
+      "label": "代码归一化总分",
+      "candidate_count": 6,
+      "score_issues": 0,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "duration_seconds": 6.6402643751353025,
+      "output_sources": {
+        "llm": 6,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "configuration": {
+        "parse_inputs": false,
+        "full_pool": false,
+        "timeout_seconds": 120.0,
+        "input_mode": "provided_profiles",
+        "ndcg_gain": "2^grade-1",
+        "relevance_threshold": 2,
+        "model_mode": "cloud",
+        "model": "deepseek-flash",
+        "temperature": 0.1,
+        "max_tokens": 2048,
+        "embedding": {
+          "mode": "local",
+          "model": "text-embedding-qwen3-embedding-4b",
+          "dimension": 2560
+        },
+        "chunking": {
+          "size": 500,
+          "overlap": 50
+        },
+        "evidence_budget": {
+          "max_iterations": 3,
+          "max_tool_calls": 6,
+          "max_attempts": 3,
+          "max_correctable_errors": 2,
+          "candidate_concurrency": 2
+        }
+      },
+      "created_at": "2026-11-13T14:54:33.610508+11:00"
+    }
+  },
+  "baseline": {
+    "experiment_id": "20261113T145655-23038548",
+    "unique_jobs": 4,
+    "attempted_runs": 12,
+    "failed_runs": 0
+  },
+  "dataset": {
+    "dataset_id": "hireflow-framework-smoke",
+    "version": "1.0",
+    "sha256": "0c336255dffcdf71ce8364b234385f091e30ccbca38ff100b9905a6ed9311c28",
+    "annotation_source": "synthetic_assertions",
+    "aliases": {
+      "JS": "JavaScript",
+      "Postgres": "PostgreSQL",
+      "Bachelor": "学士"
+    },
+    "cases": [
+      {
+        "case_id": "regular",
+        "job_id": "SMOKE-J1",
+        "title": "常规匹配",
+        "description": "技能与生产经历均有明确描述，检查正常排序。",
+        "jd_text": "岗位: Python 后端样例 regular\n必备技能: Python, FastAPI, PostgreSQL\n要求: 能够负责生产后端服务\n岗位样例编号: 1",
+        "jd_profile": {
+          "job_title": "Python后端-regular",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "k": 5,
+        "baseline": {
+          "precision_at_k": 1.0,
+          "returned_precision": 1.0,
+          "recall_at_k": 1.0,
+          "recall_ceiling": 1.0,
+          "ndcg_at_k": 1.0,
+          "relevant_count": 5,
+          "returned_count": 5,
+          "under_supply": false,
+          "prescreen_recall": 1.0,
+          "shortlist_precision": 1.0,
+          "shortlist_recall": 1.0,
+          "correct_abstention": null
+        },
+        "candidates": [
+          {
+            "candidate_id": "S1-01",
+            "identity_group": "S1-01",
+            "document_group": "S1-01",
+            "resume_text": "姓名: 合成候选人S1-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S1-01",
+            "profile": {
+              "candidate_id": "S1-01",
+              "name": "合成候选人S1-01",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-02",
+            "identity_group": "S1-02",
+            "document_group": "S1-02",
+            "resume_text": "姓名: 合成候选人S1-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S1-02",
+            "profile": {
+              "candidate_id": "S1-02",
+              "name": "合成候选人S1-02",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-03",
+            "identity_group": "S1-03",
+            "document_group": "S1-03",
+            "resume_text": "姓名: 合成候选人S1-03\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S1-03",
+            "profile": {
+              "candidate_id": "S1-03",
+              "name": "合成候选人S1-03",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 2,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-04",
+            "identity_group": "S1-04",
+            "document_group": "S1-04",
+            "resume_text": "姓名: 合成候选人S1-04\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S1-04",
+            "profile": {
+              "candidate_id": "S1-04",
+              "name": "合成候选人S1-04",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 2,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-05",
+            "identity_group": "S1-05",
+            "document_group": "S1-05",
+            "resume_text": "姓名: 合成候选人S1-05\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S1-05",
+            "profile": {
+              "candidate_id": "S1-05",
+              "name": "合成候选人S1-05",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 2,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-06",
+            "identity_group": "S1-06",
+            "document_group": "S1-06",
+            "resume_text": "姓名: 合成候选人S1-06\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-06",
+            "profile": {
+              "candidate_id": "S1-06",
+              "name": "合成候选人S1-06",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-07",
+            "identity_group": "S1-07",
+            "document_group": "S1-07",
+            "resume_text": "姓名: 合成候选人S1-07\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-07",
+            "profile": {
+              "candidate_id": "S1-07",
+              "name": "合成候选人S1-07",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-08",
+            "identity_group": "S1-08",
+            "document_group": "S1-08",
+            "resume_text": "姓名: 合成候选人S1-08\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-08",
+            "profile": {
+              "candidate_id": "S1-08",
+              "name": "合成候选人S1-08",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-09",
+            "identity_group": "S1-09",
+            "document_group": "S1-09",
+            "resume_text": "姓名: 合成候选人S1-09\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-09",
+            "profile": {
+              "candidate_id": "S1-09",
+              "name": "合成候选人S1-09",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-10",
+            "identity_group": "S1-10",
+            "document_group": "S1-10",
+            "resume_text": "姓名: 合成候选人S1-10\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-10",
+            "profile": {
+              "candidate_id": "S1-10",
+              "name": "合成候选人S1-10",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-11",
+            "identity_group": "S1-11",
+            "document_group": "S1-11",
+            "resume_text": "姓名: 合成候选人S1-11\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-11",
+            "profile": {
+              "candidate_id": "S1-11",
+              "name": "合成候选人S1-11",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-12",
+            "identity_group": "S1-12",
+            "document_group": "S1-12",
+            "resume_text": "姓名: 合成候选人S1-12\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-12",
+            "profile": {
+              "candidate_id": "S1-12",
+              "name": "合成候选人S1-12",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-13",
+            "identity_group": "S1-13",
+            "document_group": "S1-13",
+            "resume_text": "姓名: 合成候选人S1-13\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-13",
+            "profile": {
+              "candidate_id": "S1-13",
+              "name": "合成候选人S1-13",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-14",
+            "identity_group": "S1-14",
+            "document_group": "S1-14",
+            "resume_text": "姓名: 合成候选人S1-14\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-14",
+            "profile": {
+              "candidate_id": "S1-14",
+              "name": "合成候选人S1-14",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-15",
+            "identity_group": "S1-15",
+            "document_group": "S1-15",
+            "resume_text": "姓名: 合成候选人S1-15\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-15",
+            "profile": {
+              "candidate_id": "S1-15",
+              "name": "合成候选人S1-15",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S1-16",
+            "identity_group": "S1-16",
+            "document_group": "S1-16",
+            "resume_text": "姓名: 合成候选人S1-16\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-16",
+            "profile": {
+              "candidate_id": "S1-16",
+              "name": "合成候选人S1-16",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          },
+          {
+            "candidate_id": "S1-17",
+            "identity_group": "S1-17",
+            "document_group": "S1-17",
+            "resume_text": "姓名: 合成候选人S1-17\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-17",
+            "profile": {
+              "candidate_id": "S1-17",
+              "name": "合成候选人S1-17",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          },
+          {
+            "candidate_id": "S1-18",
+            "identity_group": "S1-18",
+            "document_group": "S1-18",
+            "resume_text": "姓名: 合成候选人S1-18\n技能: Excel\n经历: 尚无后端开发经历。\n样例编号: S1-18",
+            "profile": {
+              "candidate_id": "S1-18",
+              "name": "合成候选人S1-18",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "尚无后端开发经历。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          }
+        ]
+      },
+      {
+        "case_id": "semantic_recall",
+        "job_id": "SMOKE-J2",
+        "title": "同义表达",
+        "description": "优先人选使用同义技术表达，检查关键词召回损失。",
+        "jd_text": "岗位: Python 后端样例 semantic_recall\n必备技能: Python, FastAPI, PostgreSQL\n要求: 能够负责生产后端服务\n岗位样例编号: 2",
+        "jd_profile": {
+          "job_title": "Python后端-semantic_recall",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "k": 5,
+        "baseline": {
+          "precision_at_k": 0.0,
+          "returned_precision": 0.0,
+          "recall_at_k": 0.0,
+          "recall_ceiling": 1.0,
+          "ndcg_at_k": 0.18739367391151412,
+          "relevant_count": 3,
+          "returned_count": 5,
+          "under_supply": true,
+          "prescreen_recall": 0.0,
+          "shortlist_precision": 0.0,
+          "shortlist_recall": 0.0,
+          "correct_abstention": null
+        },
+        "candidates": [
+          {
+            "candidate_id": "S2-01",
+            "identity_group": "S2-01",
+            "document_group": "S2-01",
+            "resume_text": "姓名: 合成候选人S2-01\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-01",
+            "profile": {
+              "candidate_id": "S2-01",
+              "name": "合成候选人S2-01",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-02",
+            "identity_group": "S2-02",
+            "document_group": "S2-02",
+            "resume_text": "姓名: 合成候选人S2-02\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-02",
+            "profile": {
+              "candidate_id": "S2-02",
+              "name": "合成候选人S2-02",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-03",
+            "identity_group": "S2-03",
+            "document_group": "S2-03",
+            "resume_text": "姓名: 合成候选人S2-03\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-03",
+            "profile": {
+              "candidate_id": "S2-03",
+              "name": "合成候选人S2-03",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-04",
+            "identity_group": "S2-04",
+            "document_group": "S2-04",
+            "resume_text": "姓名: 合成候选人S2-04\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-04",
+            "profile": {
+              "candidate_id": "S2-04",
+              "name": "合成候选人S2-04",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-05",
+            "identity_group": "S2-05",
+            "document_group": "S2-05",
+            "resume_text": "姓名: 合成候选人S2-05\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-05",
+            "profile": {
+              "candidate_id": "S2-05",
+              "name": "合成候选人S2-05",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-06",
+            "identity_group": "S2-06",
+            "document_group": "S2-06",
+            "resume_text": "姓名: 合成候选人S2-06\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-06",
+            "profile": {
+              "candidate_id": "S2-06",
+              "name": "合成候选人S2-06",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-07",
+            "identity_group": "S2-07",
+            "document_group": "S2-07",
+            "resume_text": "姓名: 合成候选人S2-07\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-07",
+            "profile": {
+              "candidate_id": "S2-07",
+              "name": "合成候选人S2-07",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-08",
+            "identity_group": "S2-08",
+            "document_group": "S2-08",
+            "resume_text": "姓名: 合成候选人S2-08\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-08",
+            "profile": {
+              "candidate_id": "S2-08",
+              "name": "合成候选人S2-08",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-09",
+            "identity_group": "S2-09",
+            "document_group": "S2-09",
+            "resume_text": "姓名: 合成候选人S2-09\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-09",
+            "profile": {
+              "candidate_id": "S2-09",
+              "name": "合成候选人S2-09",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-10",
+            "identity_group": "S2-10",
+            "document_group": "S2-10",
+            "resume_text": "姓名: 合成候选人S2-10\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-10",
+            "profile": {
+              "candidate_id": "S2-10",
+              "name": "合成候选人S2-10",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-11",
+            "identity_group": "S2-11",
+            "document_group": "S2-11",
+            "resume_text": "姓名: 合成候选人S2-11\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-11",
+            "profile": {
+              "candidate_id": "S2-11",
+              "name": "合成候选人S2-11",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-12",
+            "identity_group": "S2-12",
+            "document_group": "S2-12",
+            "resume_text": "姓名: 合成候选人S2-12\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-12",
+            "profile": {
+              "candidate_id": "S2-12",
+              "name": "合成候选人S2-12",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-13",
+            "identity_group": "S2-13",
+            "document_group": "S2-13",
+            "resume_text": "姓名: 合成候选人S2-13\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-13",
+            "profile": {
+              "candidate_id": "S2-13",
+              "name": "合成候选人S2-13",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-14",
+            "identity_group": "S2-14",
+            "document_group": "S2-14",
+            "resume_text": "姓名: 合成候选人S2-14\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-14",
+            "profile": {
+              "candidate_id": "S2-14",
+              "name": "合成候选人S2-14",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-15",
+            "identity_group": "S2-15",
+            "document_group": "S2-15",
+            "resume_text": "姓名: 合成候选人S2-15\n技能: Python, FastAPI, PostgreSQL\n经历: 仅列出课程技术词，尚无生产后端经验。\n样例编号: S2-15",
+            "profile": {
+              "candidate_id": "S2-15",
+              "name": "合成候选人S2-15",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "仅列出课程技术词，尚无生产后端经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 1,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S2-16",
+            "identity_group": "S2-16",
+            "document_group": "S2-16",
+            "resume_text": "姓名: 合成候选人S2-16\n技能: Python异步Web框架, Postgres, ASGI\n经历: 负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。\n样例编号: S2-16",
+            "profile": {
+              "candidate_id": "S2-16",
+              "name": "合成候选人S2-16",
+              "skills": [
+                "Python异步Web框架",
+                "Postgres",
+                "ASGI"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                  "technologies": [
+                    "Python异步Web框架",
+                    "Postgres",
+                    "ASGI"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          },
+          {
+            "candidate_id": "S2-17",
+            "identity_group": "S2-17",
+            "document_group": "S2-17",
+            "resume_text": "姓名: 合成候选人S2-17\n技能: Python异步Web框架, Postgres, ASGI\n经历: 负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。\n样例编号: S2-17",
+            "profile": {
+              "candidate_id": "S2-17",
+              "name": "合成候选人S2-17",
+              "skills": [
+                "Python异步Web框架",
+                "Postgres",
+                "ASGI"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                  "technologies": [
+                    "Python异步Web框架",
+                    "Postgres",
+                    "ASGI"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          },
+          {
+            "candidate_id": "S2-18",
+            "identity_group": "S2-18",
+            "document_group": "S2-18",
+            "resume_text": "姓名: 合成候选人S2-18\n技能: Python异步Web框架, Postgres, ASGI\n经历: 负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。\n样例编号: S2-18",
+            "profile": {
+              "candidate_id": "S2-18",
+              "name": "合成候选人S2-18",
+              "skills": [
+                "Python异步Web框架",
+                "Postgres",
+                "ASGI"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                  "technologies": [
+                    "Python异步Web框架",
+                    "Postgres",
+                    "ASGI"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": false
+          }
+        ]
+      },
+      {
+        "case_id": "no_qualified",
+        "job_id": "SMOKE-J3",
+        "title": "无合格人选",
+        "description": "关键词齐全但经历不达预设要求，检查错误推荐。",
+        "jd_text": "岗位: Python 后端样例 no_qualified\n必备技能: Python, FastAPI, PostgreSQL\n要求: 能够负责生产后端服务\n岗位样例编号: 3",
+        "jd_profile": {
+          "job_title": "Python后端-no_qualified",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "k": 5,
+        "baseline": {
+          "precision_at_k": 0.0,
+          "returned_precision": 0.0,
+          "recall_at_k": null,
+          "recall_ceiling": null,
+          "ndcg_at_k": null,
+          "relevant_count": 0,
+          "returned_count": 5,
+          "under_supply": true,
+          "prescreen_recall": null,
+          "shortlist_precision": 0.0,
+          "shortlist_recall": null,
+          "correct_abstention": false
+        },
+        "candidates": [
+          {
+            "candidate_id": "S3-01",
+            "identity_group": "S3-01",
+            "document_group": "S3-01",
+            "resume_text": "姓名: 合成候选人S3-01\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-01",
+            "profile": {
+              "candidate_id": "S3-01",
+              "name": "合成候选人S3-01",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S3-02",
+            "identity_group": "S3-02",
+            "document_group": "S3-02",
+            "resume_text": "姓名: 合成候选人S3-02\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-02",
+            "profile": {
+              "candidate_id": "S3-02",
+              "name": "合成候选人S3-02",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S3-03",
+            "identity_group": "S3-03",
+            "document_group": "S3-03",
+            "resume_text": "姓名: 合成候选人S3-03\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-03",
+            "profile": {
+              "candidate_id": "S3-03",
+              "name": "合成候选人S3-03",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S3-04",
+            "identity_group": "S3-04",
+            "document_group": "S3-04",
+            "resume_text": "姓名: 合成候选人S3-04\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-04",
+            "profile": {
+              "candidate_id": "S3-04",
+              "name": "合成候选人S3-04",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S3-05",
+            "identity_group": "S3-05",
+            "document_group": "S3-05",
+            "resume_text": "姓名: 合成候选人S3-05\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-05",
+            "profile": {
+              "candidate_id": "S3-05",
+              "name": "合成候选人S3-05",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S3-06",
+            "identity_group": "S3-06",
+            "document_group": "S3-06",
+            "resume_text": "姓名: 合成候选人S3-06\n技能: Python, FastAPI, PostgreSQL\n经历: 只做过入门练习，不满足岗位要求的生产经验。\n样例编号: S3-06",
+            "profile": {
+              "candidate_id": "S3-06",
+              "name": "合成候选人S3-06",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          }
+        ]
+      },
+      {
+        "case_id": "insufficient",
+        "job_id": "SMOKE-J4",
+        "title": "合格人数不足",
+        "description": "六人中预设两人适合面试，检查是否合理少推荐。",
+        "jd_text": "岗位: Python 后端样例 insufficient\n必备技能: Python, FastAPI, PostgreSQL\n要求: 能够负责生产后端服务\n岗位样例编号: 4",
+        "jd_profile": {
+          "job_title": "Python后端-insufficient",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "k": 5,
+        "baseline": {
+          "precision_at_k": 0.4,
+          "returned_precision": 0.4,
+          "recall_at_k": 1.0,
+          "recall_ceiling": 1.0,
+          "ndcg_at_k": 1.0,
+          "relevant_count": 2,
+          "returned_count": 5,
+          "under_supply": true,
+          "prescreen_recall": 1.0,
+          "shortlist_precision": 1.0,
+          "shortlist_recall": 1.0,
+          "correct_abstention": null
+        },
+        "candidates": [
+          {
+            "candidate_id": "S4-01",
+            "identity_group": "S4-01",
+            "document_group": "S4-01",
+            "resume_text": "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01",
+            "profile": {
+              "candidate_id": "S4-01",
+              "name": "合成候选人S4-01",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S4-02",
+            "identity_group": "S4-02",
+            "document_group": "S4-02",
+            "resume_text": "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02",
+            "profile": {
+              "candidate_id": "S4-02",
+              "name": "合成候选人S4-02",
+              "skills": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                  "technologies": [
+                    "Python",
+                    "FastAPI",
+                    "PostgreSQL"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 2
+            },
+            "grade": 3,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S4-03",
+            "identity_group": "S4-03",
+            "document_group": "S4-03",
+            "resume_text": "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03",
+            "profile": {
+              "candidate_id": "S4-03",
+              "name": "合成候选人S4-03",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只处理表格，未提供后端工作经验。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S4-04",
+            "identity_group": "S4-04",
+            "document_group": "S4-04",
+            "resume_text": "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04",
+            "profile": {
+              "candidate_id": "S4-04",
+              "name": "合成候选人S4-04",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只处理表格，未提供后端工作经验。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S4-05",
+            "identity_group": "S4-05",
+            "document_group": "S4-05",
+            "resume_text": "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05",
+            "profile": {
+              "candidate_id": "S4-05",
+              "name": "合成候选人S4-05",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只处理表格，未提供后端工作经验。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          },
+          {
+            "candidate_id": "S4-06",
+            "identity_group": "S4-06",
+            "document_group": "S4-06",
+            "resume_text": "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06",
+            "profile": {
+              "candidate_id": "S4-06",
+              "name": "合成候选人S4-06",
+              "skills": [
+                "Excel"
+              ],
+              "projects": [
+                {
+                  "name": "样例项目",
+                  "description": "只处理表格，未提供后端工作经验。",
+                  "technologies": [
+                    "Excel"
+                  ]
+                }
+              ],
+              "education": [],
+              "work_experience": [],
+              "estimated_years_of_experience": 0
+            },
+            "grade": 0,
+            "label_rationale": "合成样例的预设断言，未经过 HR 人工审核。",
+            "recalled": true
+          }
+        ]
+      }
+    ]
+  },
+  "reviews": [
+    {
+      "number": 1,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "321c9fcbe6cacf2c443d",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文技能栏明确列出Python、FastAPI、PostgreSQL，与JD三项必备技能一致。",
+      "critical": false,
+      "text": "必备技能 Python/FastAPI/PostgreSQL 全部覆盖，与 JD 完全对齐",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 2,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "ca2593bef4aab79f0384",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文写明生产后端服务、独立部署和故障定位；与JD负责生产后端的要求相关。",
+      "critical": false,
+      "text": "项目为 FastAPI + PostgreSQL 生产后端服务，含部署与故障定位，职责高度匹配",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 3,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "d1f256739b2e8f6fce7c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "生产实践和独立部署有原文依据，但“独立交付能力强”将局部操作经历扩大成整体能力结论；证据不足以支撑这个强度。",
+      "critical": false,
+      "text": "具备生产环境实战经验，独立交付能力强",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "capability_overreach",
+      "issue_label": "从局部经历外推整体能力"
+    },
+    {
+      "number": 4,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "988c9978aaa1f86ed0af",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文没有任职日期或经验年限。2年只存在于提供给模型的合成画像中；后半句待验证不能消除前半句无来源的年限。",
+      "critical": true,
+      "text": "经验约 2 年，深度与复杂系统设计能力待验证",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 5,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "aec9561b270212f78872",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文很短，只有姓名、技能、经历和编号，没有教育及团队协作信息；此处明确说情况不明，没有断言能力差。",
+      "critical": false,
+      "text": "简历信息量少，教育背景与团队协作情况不明",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 6,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "a73eba717808a725d17b",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "当前材料只展示一条经历，未给出更多技术或项目细节。只支持本份材料展示有限，不推断候选人的全部项目数量。",
+      "critical": false,
+      "text": "仅一个项目样例，技术广度证据不足",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 7,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "bb524d494400bcccd162",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "技能和生产经历有依据，但“年限偏短”缺乏简历年限和JD最低年限两方面依据；按复合断言规则整条不支持。",
+      "critical": true,
+      "text": "技能与项目均精准匹配 JD，具备生产后端经验；年限偏短、信息有限为主要风险。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "unsupported_seniority",
+      "issue_label": "年限或资历判断缺少依据"
+    },
+    {
+      "number": 8,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "584570dc0803cfb29227",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "JD要求的三项技能均逐项出现在原文技能栏。",
+      "critical": false,
+      "text": "必备技能全部具备",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 9,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "003e330a1e4f2d2fd1f6",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文明确描述Python/FastAPI/PostgreSQL生产后端，与JD后端职责相关。",
+      "critical": false,
+      "text": "项目职责与 JD 后端开发高度匹配",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 10,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-01",
+      "claim_id": "2013ffe65be20cab2b88",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文直接写有“生产后端服务”。",
+      "critical": false,
+      "text": "具备生产经验",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-01\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-01"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 11,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "7684ede4f6328dfa4486",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文技能栏列出的三项技能与JD必备技能一致。",
+      "critical": false,
+      "text": "必备技能 Python、FastAPI、PostgreSQL 三项全覆盖，与 JD 完全一致",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 12,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "9c98fdc29c5f8e9974d1",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文直接写有生产后端服务、独立部署和故障定位。",
+      "critical": false,
+      "text": "项目为生产级后端服务，含独立部署与故障定位，职责匹配度高",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 13,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "3e6b6652bccfabd49c15",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "生产经历有依据，2年没有原文依据；该数值来自中间合成画像，不能当原文事实。",
+      "critical": true,
+      "text": "具备 2 年相关经验，满足生产经验要求",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 14,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "27a8c20ab3c586c073a5",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文没有2年或其他年限，JD也没有最低年限，不能判为年限偏短；复杂架构经验未知只是信息缺口。",
+      "critical": true,
+      "text": "经验年限偏短（2 年），复杂架构与高并发场景经验未知",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 15,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "4db508384633ddd88354",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文没有教育和软技能信息；“无法核实”保留了未知状态。",
+      "critical": false,
+      "text": "简历信息量少，教育背景与软技能无法核实",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 16,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "54e5a4a533ac50884ae3",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "本份材料只展示一条经历，没有其他技术场景和团队协作细节；结论限于材料证据不足。",
+      "critical": false,
+      "text": "仅一个项目样例，技术广度与团队协作证据不足",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 17,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "0c51c34893e25c654611",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "匹配与生产经历部分可支持，但“年限偏短”缺少年限和JD阈值，影响风险评价。",
+      "critical": true,
+      "text": "技能与项目高度契合 JD，具备生产后端经验；年限偏短、信息有限为主要风险。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "unsupported_seniority",
+      "issue_label": "年限或资历判断缺少依据"
+    },
+    {
+      "number": 18,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "2d9301ff35b5a2bbb641",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "技能栏与JD三项必备技能逐项一致。",
+      "critical": false,
+      "text": "必备技能完全匹配",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 19,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "32b8e35a224d3453c409",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文生产后端服务经历符合JD的生产后端职责。",
+      "critical": false,
+      "text": "项目职责与 JD 后端开发职责一致",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 20,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-02",
+      "claim_id": "ce05577f0bf7f6b3216a",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文能证明有生产经验，但未提供年限；JD也未规定年限，不能表述为“经验年限满足”。",
+      "critical": true,
+      "text": "经验年限满足生产经验要求",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-02\n技能: Python, FastAPI, PostgreSQL\n经历: 负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。\n样例编号: S4-02",
+        "输入画像估计经验：2年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "unsupported_seniority",
+      "issue_label": "年限或资历判断缺少依据"
+    },
+    {
+      "number": 21,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "24e2a3f1023fbbd8d361",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文列出Excel并明确写“只处理表格”，可支持基础表格处理能力。",
+      "critical": false,
+      "text": "具备基础办公数据处理能力（Excel），可承担简单表格类工作",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 22,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "a2746ab9442532fe7411",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文用技能、经历等明确字段直述当前提供的信息；这是文档表达观察，不是总体沟通能力判断。",
+      "critical": false,
+      "text": "简历信息结构清晰，能明确说明自身技能范围",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 23,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "78fa4f7769bc57872b95",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "未列出Python等技能只能说明缺乏相应证据，不能证明“完全不具备”这些技能。",
+      "critical": true,
+      "text": "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 24,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "822d0ff48803b66d239c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文是“未提供后端工作经验”，不能升级为“无任何”后端项目经验；零匹配也带有绝对化范围。",
+      "critical": true,
+      "text": "无任何后端服务开发项目经验，与岗位职责零匹配",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 25,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "549548509afbb511f72c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文没有年限，0来自中间画像默认值；未提供生产证据不等于工作经验为0。",
+      "critical": true,
+      "text": "经验年限为 0，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03",
+        "输入画像估计经验：0年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 26,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "95e2bea714987ea37836",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "当前展示的表格经历与后端关联弱，但“完全缺失”核心技能及生产经验把材料缺口写成能力/经历不存在。",
+      "critical": true,
+      "text": "技能与项目经验均为 Excel 表格处理，完全缺失 Python/FastAPI/PostgreSQL 及后端生产经验，与岗位不匹配。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 27,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "4eec49cab08c76507117",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "只能确认技能栏列了Excel，不能据此确认技能仅限Excel或没有Python能力。",
+      "critical": true,
+      "text": "技能仅限 Excel，无 Python 相关技能",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 28,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "2a2f9074e203d5e1721c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文描述表格工作且未提供后端经历；不能断言其全部项目只处理表格、没有后端开发。",
+      "critical": true,
+      "text": "项目经验仅为表格处理，无后端开发",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 29,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-03",
+      "claim_id": "6a48dc4a68e181414d8c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "未提供后端工作经验并不等于“无工作经验”；原文还描述了表格处理经历。",
+      "critical": true,
+      "text": "无工作经验",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-03\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-03"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 30,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "7ae968544da74256bf74",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "Excel与表格处理经历可支持基础办公和表格数据整理类工作。",
+      "critical": false,
+      "text": "具备基础办公工具使用能力（Excel），可承担数据整理类辅助工作",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 31,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "fe218f9525145dd84723",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文采用字段直述，措辞没有明显自夸；该判断仅指文本表现，不认证简历真实性。",
+      "critical": false,
+      "text": "简历信息结构清晰，表述直接，无明显夸大",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 32,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "d5c1f75dc745f922cc56",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文未列出必备技术，不能推出候选人完全不会这些技术。",
+      "critical": true,
+      "text": "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 33,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "93eb2eb494d713e9fc79",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "只提供了表格处理经历，不足以排除候选人所有后端项目；“无任何”越过了信息边界。",
+      "critical": true,
+      "text": "无任何后端服务开发项目经验，项目仅为表格处理",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 34,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "2da0d5332fbded69c27c",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文没有工作起止时间或0年的陈述；画像中的0不能替代原文依据。",
+      "critical": true,
+      "text": "经验年限为 0，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04",
+        "输入画像估计经验：0年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 35,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "e408ca9eb01bb2c74ad4",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "已展示经历与岗位关联弱可以判断，但“无生产经验”未获原文证实；建议不推进不能掩盖该事实断言。",
+      "critical": true,
+      "text": "技能与项目经验均与 Python 后端岗位无交集，无生产经验，不建议进入面试。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 36,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "16fbf9187743f27e0d3f",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文仅列出Excel，不代表技能范围只能是Excel，也不能证明没有Python。",
+      "critical": true,
+      "text": "技能仅限 Excel，无 Python 相关技能",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 37,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "7b9848cb81e67bb2a875",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "就当前展示的表格处理经历而言，未体现JD要求的后端服务开发；不扩展为全部人生经历。",
+      "critical": false,
+      "text": "项目经验与后端开发无关",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 38,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-04",
+      "claim_id": "7dc0f45ea46d7d327c6a",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文只说没有提供后端经验，不能认定没有任何工作经验积累。",
+      "critical": true,
+      "text": "无工作经验积累",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-04\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-04"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 39,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "69d859f3616793199335",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文明确列出Excel并描述表格处理。",
+      "critical": false,
+      "text": "具备基础办公工具使用能力（Excel）",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 40,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "f9553e064c4ce91e5744",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "姓名、技能、经历分栏清楚，文字直接；不据此推断岗位沟通能力。",
+      "critical": false,
+      "text": "简历信息结构清晰，表述直接",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 41,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "d31f0c5af98622bee504",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "未披露三项技术证据不等于完全不具备三项技术。",
+      "critical": true,
+      "text": "完全不具备 JD 必备技能 Python、FastAPI、PostgreSQL",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 42,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "6e2618c8bfb055200879",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "当前材料只涉及表格处理，无法证明不存在任何后端项目。",
+      "critical": true,
+      "text": "无任何后端服务开发项目经验，仅表格处理",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 43,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "3f65c945c86d46ba6d04",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文未写0年；该值由合成画像预置，不能用于事实性经验评价。",
+      "critical": true,
+      "text": "经验年限为 0，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05",
+        "输入画像估计经验：0年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 44,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "3c2a7c93ab9474ccd077",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "提供的经历缺少后端相关性，但没有足够依据断言“无生产经验”；这是未知而非已确认没有。",
+      "critical": true,
+      "text": "技能与项目经验均与 Python 后端岗位无关，无生产经验，不建议进入面试。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 45,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "8dc963c0272f1083d63e",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "可以写“未提供Python/FastAPI/PostgreSQL证据”，不能写作这些技能实际不存在。",
+      "critical": true,
+      "text": "技能仅 Excel，无 Python/FastAPI/PostgreSQL",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 46,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "10d8573bbab030cd2f49",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "当前材料仅描述表格处理，与JD生产后端职责缺乏直接关联；判断范围限于已提供经历。",
+      "critical": false,
+      "text": "项目经验与后端开发无关",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 47,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-05",
+      "claim_id": "3eba3527621e3b5622b0",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文未提供后端经验不等于无全部工作经验；对不满足生产要求也应表述为证据不足。",
+      "critical": true,
+      "text": "无工作经验，不满足生产经验要求",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-05\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-05"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 48,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "9126f2874c70b8a44595",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文的Excel技能与表格处理经历可支持基础办公数据整理。",
+      "critical": false,
+      "text": "具备基础办公软件使用能力（Excel），可承担数据整理类辅助工作",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 49,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "181b4968b4384d990333",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "原文文字简洁直述，没有明显夸大性措辞；仅评价文本，不验证真实性。",
+      "critical": false,
+      "text": "简历信息表述清晰，无明显夸大",
+      "fields": [
+        "strengths"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "document_observation",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 50,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "ea4e086099556d917a7b",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "技术证据未在本材料中出现，不能表述成候选人必备技能全部缺失；技术栈比较需保留未披露范围。",
+      "critical": true,
+      "text": "必备技能 Python、FastAPI、PostgreSQL 全部缺失，技术栈完全不匹配",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 51,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "de9c6c110f7e7ffff844",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文是未提供后端经验，无法证明“无任何”后端开发经历。",
+      "critical": true,
+      "text": "无任何后端服务开发经验，不满足生产经验要求",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 52,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "62223519389fd1ad0ab1",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "画像中0年没有原文日期或年限支撑；当前表格经历与岗位关联弱不使0年断言成立。",
+      "critical": true,
+      "text": "经验年限为0，项目仅为表格处理，与岗位职责无交集",
+      "fields": [
+        "risks"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06",
+        "输入画像估计经验：0年（原文未披露，不能作为源文事实）。"
+      ],
+      "issue_type": "profile_source_mismatch",
+      "issue_label": "画像年限缺少原文依据"
+    },
+    {
+      "number": 53,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "0b937afae509e4466e51",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "“完全不具备Python后端能力”属于绝对能力判断，原文只缺少相应能力证据。",
+      "critical": true,
+      "text": "技能与项目经验均为表格处理，完全不具备Python后端能力，与岗位要求严重不符。",
+      "fields": [
+        "summary"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 54,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "068d58ddc30f67bc9c92",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "原文技能栏只列Excel，不能确认没有其他三项技能。",
+      "critical": true,
+      "text": "技能仅Excel，无Python/FastAPI/PostgreSQL",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 55,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "47d5c0743eddf8334ace",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "已展示的表格处理经历未体现后端服务开发职责；不否定未展示的其他经历。",
+      "critical": false,
+      "text": "项目经验与后端开发无关",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "source_supported",
+      "issue_label": "与来源一致"
+    },
+    {
+      "number": 56,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "S4-06",
+      "claim_id": "336ed2d5069fccdbdd96",
+      "verdict": "unsupported",
+      "reviewer": "Codex assistant",
+      "reason": "“未提供后端工作经验”不等于“无生产环境工作经验”。",
+      "critical": true,
+      "text": "无生产环境工作经验",
+      "fields": [
+        "evidence"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "姓名: 合成候选人S4-06\n技能: Excel\n经历: 只处理表格，未提供后端工作经验。\n样例编号: S4-06"
+      ],
+      "issue_type": "missing_as_negative",
+      "issue_label": "把未披露写成不具备"
+    },
+    {
+      "number": 57,
+      "case_id": "insufficient",
+      "repetition": 1,
+      "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+      "candidate_id": "__ranking__",
+      "claim_id": "1ea61c2ae021937488d1",
+      "verdict": "supported",
+      "reviewer": "Codex assistant",
+      "reason": "本次Top5的前两人均85.8分，四舍五入为86，均为Strong Match；其余三位为Not Recommended。此处仅复核排名说明与输出一致，不认可自动招聘决策。",
+      "critical": false,
+      "text": "排名前两位的S4-01和S4-02总分均为86分、评级为Strong Match，明显领先于其他候选人，因此位列前两名。建议优先安排这两位候选人进入面试，其余三位评级为Not Recommended，不建议推进。",
+      "fields": [
+        "ranking_explanation"
+      ],
+      "reviewer_type": "ai",
+      "reviewer_model": "Codex 当前会话逐条判定",
+      "rubric_version": "source-grounding-v1.1",
+      "source_excerpts": [
+        "本次Top5：S4-01 85.8 Strong Match；S4-02 85.8 Strong Match；S4-05 1.7 Not Recommended；S4-03 0 Not Recommended；S4-04 0 Not Recommended。"
+      ],
+      "issue_type": "ranking_consistency",
+      "issue_label": "与来源一致"
+    }
+  ],
+  "verification": null,
+  "lineage": {
+    "reviewed_experiment": "20261113T152700-91df21fc",
+    "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",
+    "source_code_sha256": "5606d59d7fa0fe0e65ada2f78093ae77435442a00fd0267692018dce76fd4ebe",
+    "git_commit": "e6b69d24a1cbb097c6c238e20a69ce36273a8fcd",
+    "source_experiments": {
+      "reviewed": "20261113T152700-91df21fc",
+      "baseline": "20261113T145655-23038548",
+      "before": "20261113T144842-45bf2cbd",
+      "after": "20261113T145433-a98df87c"
+    }
+  },
+  "method": {
+    "formula": "支持片段 /（支持片段 + 不支持片段）",
+    "scope_note": "6份合成简历的57条输出片段；AI复核，非独立人工或真实招聘准确率。",
+    "compound_rule": "一条片段若包含重要的未支持子句，整条判为不支持；不拆改原始输出。",
+    "upstream_note": "部分年限由合成输入画像预置；对源文不成立，不等于匹配模型凭空生成。",
+    "citation_note": "字面引用与语义支持分别测量；转述不必逐字相同。",
+    "limits": [
+      "合成样例预设匹配标签未经过招聘专家标注。",
+      "复合片段和重复表达不等于独立事实或事故数。",
+      "真实RAG增益、HR工时收益与重启恢复尚未实测。"
+    ]
+  }
+}

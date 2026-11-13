@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: "/jobs", label: "岗位", short: "岗" },
   { href: "/resumes", label: "简历", short: "简" },
   { href: "/matching", label: "匹配与面试", short: "面" },
+  { href: "/evaluation", label: "评测", short: "评" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {

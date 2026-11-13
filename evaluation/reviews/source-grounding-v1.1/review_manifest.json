@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-11-13T15:21:51.883065+11:00",
+  "reviewer_type": "ai",
+  "reviewer": "Codex assistant",
+  "source_experiment": "20261113T145433-a98df87c",
+  "rubric_version": "source-grounding-v1.1",
+  "verdict_counts": {
+    "supported": 25,
+    "unsupported": 32
+  },
+  "critical_unsupported": 31,
+  "issue_counts": {
+    "capability_overreach": 1,
+    "profile_source_mismatch": 7,
+    "unsupported_seniority": 3,
+    "missing_as_negative": 21
+  },
+  "scope": "原始简历/岗位的源文支持；排名说明对照同次原始输出。非招聘专家金标准，也非仅对模型输入画像的忠实度。"
+}

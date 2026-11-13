@@ -1,0 +1,4714 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "20261113T145655-23038548",
+  "created_at": "2026-11-13T14:56:55.394059+11:00",
+  "dataset": {
+    "dataset_id": "hireflow-framework-smoke",
+    "version": "1.0",
+    "purpose": "framework_smoke",
+    "annotation_source": "synthetic_assertions",
+    "description": "合成链路验证：常规、语义召回、全员不合格、合格者不足五人；未经过 HR 标注。",
+    "aliases": {
+      "JS": "JavaScript",
+      "Postgres": "PostgreSQL",
+      "Bachelor": "学士"
+    },
+    "cases_file": "cases.jsonl",
+    "human_reviewed_facets": [],
+    "sha256": "0c336255dffcdf71ce8364b234385f091e30ccbca38ff100b9905a6ed9311c28",
+    "formal_labels": false
+  },
+  "target": "keyword",
+  "suite": "all",
+  "repetitions": 3,
+  "configuration": {
+    "parse_inputs": false,
+    "full_pool": false,
+    "timeout_seconds": 300,
+    "input_mode": "provided_profiles",
+    "ndcg_gain": "2^grade-1",
+    "relevance_threshold": 2
+  },
+  "provenance": {
+    "git_commit": "7572d5ff0b95e49cd1c4c2bdc8b2e6313d7a01c2",
+    "git_status": [
+      " M evaluation/evaluators.py",
+      " M evaluation/runner.py",
+      " M tests/test_product_evaluation.py"
+    ],
+    "tracked_diff_sha256": "6996efddc2a2be00d9d603367e3e603c132e22317e289a25c1e7f4b1a1e0c64b",
+    "python_source_sha256": "520c38d5b02c73ef961d5350591680213a6ce0f37675bbab47c8b9dd01a8ac7d",
+    "python": "3.11.15",
+    "platform": "macOS-27.2-arm64-arm-64bit"
+  },
+  "summary": {
+    "unique_jobs": 4,
+    "attempted_runs": 12,
+    "failed_runs": 0,
+    "contract_failed_runs": 0,
+    "quality_unassessed_runs": 0,
+    "quality_pass_bounds_due_to_unassessed": [
+      0.5,
+      0.5
+    ],
+    "metrics": {
+      "precision_at_k": {
+        "macro_mean": 0.35,
+        "applicable_jobs": 4
+      },
+      "ndcg_at_k": {
+        "macro_mean": 0.7291312246371714,
+        "applicable_jobs": 3
+      },
+      "recall_at_k": {
+        "macro_mean": 0.6666666666666666,
+        "applicable_jobs": 3
+      },
+      "prescreen_recall": {
+        "macro_mean": 0.6666666666666666,
+        "applicable_jobs": 3
+      },
+      "shortlist_precision": {
+        "macro_mean": 0.5,
+        "applicable_jobs": 4
+      },
+      "shortlist_recall": {
+        "macro_mean": 0.6666666666666666,
+        "applicable_jobs": 3
+      },
+      "citation_source_validity": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "faithfulness": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "review_coverage": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "gold_span_recall": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "quality_pass": {
+        "macro_mean": 0.5,
+        "applicable_jobs": 4
+      },
+      "task_delivered": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "artifact_ready": {
+        "macro_mean": 1,
+        "applicable_jobs": 4
+      },
+      "execution_ok": {
+        "macro_mean": 1,
+        "applicable_jobs": 4
+      },
+      "fallback_rate": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "duration_seconds": {
+        "macro_mean": 1.5100638847798109e-05,
+        "applicable_jobs": 4
+      },
+      "parsing_nonempty_field_accuracy": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      },
+      "parsing_skill_micro_f1": {
+        "macro_mean": null,
+        "applicable_jobs": 0
+      }
+    },
+    "stability": [
+      {
+        "case_id": "regular",
+        "successful_repetitions": 3,
+        "shortlist_jaccard": 1.0
+      },
+      {
+        "case_id": "semantic_recall",
+        "successful_repetitions": 3,
+        "shortlist_jaccard": 1.0
+      },
+      {
+        "case_id": "no_qualified",
+        "successful_repetitions": 3,
+        "shortlist_jaccard": 1.0
+      },
+      {
+        "case_id": "insufficient",
+        "successful_repetitions": 3,
+        "shortlist_jaccard": 1.0
+      }
+    ],
+    "cost_observed_runs": 0,
+    "known_cost_total": null,
+    "total_cost": null,
+    "output_sources": {
+      "llm": 0,
+      "rule_fallback": 0,
+      "unknown": 0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "regular",
+      "job_id": "SMOKE-J1",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 1,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 1.0,
+        "returned_precision": 1.0,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 5,
+        "returned_count": 5,
+        "under_supply": false,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 2.695806324481964e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "0a2b903cef2470d9928fe8b087a7d3bd6a36b382406bffe8ebaa9566fbba6369",
+      "prediction": {
+        "case_id": "regular",
+        "repetition": 1,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "shortlist": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "prescreened_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05",
+          "S1-06",
+          "S1-07",
+          "S1-08",
+          "S1-09",
+          "S1-10",
+          "S1-11",
+          "S1-12",
+          "S1-13",
+          "S1-14",
+          "S1-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-regular",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S1-01": {
+            "candidate_id": "S1-01",
+            "name": "合成候选人S1-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-02": {
+            "candidate_id": "S1-02",
+            "name": "合成候选人S1-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-03": {
+            "candidate_id": "S1-03",
+            "name": "合成候选人S1-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-04": {
+            "candidate_id": "S1-04",
+            "name": "合成候选人S1-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-05": {
+            "candidate_id": "S1-05",
+            "name": "合成候选人S1-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-06": {
+            "candidate_id": "S1-06",
+            "name": "合成候选人S1-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-07": {
+            "candidate_id": "S1-07",
+            "name": "合成候选人S1-07",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-08": {
+            "candidate_id": "S1-08",
+            "name": "合成候选人S1-08",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-09": {
+            "candidate_id": "S1-09",
+            "name": "合成候选人S1-09",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-10": {
+            "candidate_id": "S1-10",
+            "name": "合成候选人S1-10",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-11": {
+            "candidate_id": "S1-11",
+            "name": "合成候选人S1-11",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-12": {
+            "candidate_id": "S1-12",
+            "name": "合成候选人S1-12",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-13": {
+            "candidate_id": "S1-13",
+            "name": "合成候选人S1-13",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-14": {
+            "candidate_id": "S1-14",
+            "name": "合成候选人S1-14",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-15": {
+            "candidate_id": "S1-15",
+            "name": "合成候选人S1-15",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-16": {
+            "candidate_id": "S1-16",
+            "name": "合成候选人S1-16",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-17": {
+            "candidate_id": "S1-17",
+            "name": "合成候选人S1-17",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-18": {
+            "candidate_id": "S1-18",
+            "name": "合成候选人S1-18",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 2.695806324481964e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "006feed7c2ebdc839ed4244a2550be3fadf719e1fed879f7d8c3b68908544095"
+        }
+      }
+    },
+    {
+      "case_id": "regular",
+      "job_id": "SMOKE-J1",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 2,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 1.0,
+        "returned_precision": 1.0,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 5,
+        "returned_count": 5,
+        "under_supply": false,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 2.287491224706173e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "1fc39a1bf2dce98525f8a2c8378398856f64584def90212bfa82a0aadef15024",
+      "prediction": {
+        "case_id": "regular",
+        "repetition": 2,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "shortlist": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "prescreened_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05",
+          "S1-06",
+          "S1-07",
+          "S1-08",
+          "S1-09",
+          "S1-10",
+          "S1-11",
+          "S1-12",
+          "S1-13",
+          "S1-14",
+          "S1-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-regular",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S1-01": {
+            "candidate_id": "S1-01",
+            "name": "合成候选人S1-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-02": {
+            "candidate_id": "S1-02",
+            "name": "合成候选人S1-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-03": {
+            "candidate_id": "S1-03",
+            "name": "合成候选人S1-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-04": {
+            "candidate_id": "S1-04",
+            "name": "合成候选人S1-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-05": {
+            "candidate_id": "S1-05",
+            "name": "合成候选人S1-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-06": {
+            "candidate_id": "S1-06",
+            "name": "合成候选人S1-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-07": {
+            "candidate_id": "S1-07",
+            "name": "合成候选人S1-07",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-08": {
+            "candidate_id": "S1-08",
+            "name": "合成候选人S1-08",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-09": {
+            "candidate_id": "S1-09",
+            "name": "合成候选人S1-09",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-10": {
+            "candidate_id": "S1-10",
+            "name": "合成候选人S1-10",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-11": {
+            "candidate_id": "S1-11",
+            "name": "合成候选人S1-11",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-12": {
+            "candidate_id": "S1-12",
+            "name": "合成候选人S1-12",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-13": {
+            "candidate_id": "S1-13",
+            "name": "合成候选人S1-13",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-14": {
+            "candidate_id": "S1-14",
+            "name": "合成候选人S1-14",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-15": {
+            "candidate_id": "S1-15",
+            "name": "合成候选人S1-15",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-16": {
+            "candidate_id": "S1-16",
+            "name": "合成候选人S1-16",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-17": {
+            "candidate_id": "S1-17",
+            "name": "合成候选人S1-17",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-18": {
+            "candidate_id": "S1-18",
+            "name": "合成候选人S1-18",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 2.287491224706173e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "006feed7c2ebdc839ed4244a2550be3fadf719e1fed879f7d8c3b68908544095"
+        }
+      }
+    },
+    {
+      "case_id": "regular",
+      "job_id": "SMOKE-J1",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 3,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 1.0,
+        "returned_precision": 1.0,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 5,
+        "returned_count": 5,
+        "under_supply": false,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 1.9040890038013458e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "f9534e7bf0e76ddb00c09a9ee12ed5b12bed7cbcc6927148f4a490b627542382",
+      "prediction": {
+        "case_id": "regular",
+        "repetition": 3,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "shortlist": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05"
+        ],
+        "prescreened_ids": [
+          "S1-01",
+          "S1-02",
+          "S1-03",
+          "S1-04",
+          "S1-05",
+          "S1-06",
+          "S1-07",
+          "S1-08",
+          "S1-09",
+          "S1-10",
+          "S1-11",
+          "S1-12",
+          "S1-13",
+          "S1-14",
+          "S1-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-regular",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S1-01": {
+            "candidate_id": "S1-01",
+            "name": "合成候选人S1-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-02": {
+            "candidate_id": "S1-02",
+            "name": "合成候选人S1-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-03": {
+            "candidate_id": "S1-03",
+            "name": "合成候选人S1-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-04": {
+            "candidate_id": "S1-04",
+            "name": "合成候选人S1-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-05": {
+            "candidate_id": "S1-05",
+            "name": "合成候选人S1-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S1-06": {
+            "candidate_id": "S1-06",
+            "name": "合成候选人S1-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-07": {
+            "candidate_id": "S1-07",
+            "name": "合成候选人S1-07",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-08": {
+            "candidate_id": "S1-08",
+            "name": "合成候选人S1-08",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-09": {
+            "candidate_id": "S1-09",
+            "name": "合成候选人S1-09",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-10": {
+            "candidate_id": "S1-10",
+            "name": "合成候选人S1-10",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-11": {
+            "candidate_id": "S1-11",
+            "name": "合成候选人S1-11",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-12": {
+            "candidate_id": "S1-12",
+            "name": "合成候选人S1-12",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-13": {
+            "candidate_id": "S1-13",
+            "name": "合成候选人S1-13",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-14": {
+            "candidate_id": "S1-14",
+            "name": "合成候选人S1-14",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-15": {
+            "candidate_id": "S1-15",
+            "name": "合成候选人S1-15",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-16": {
+            "candidate_id": "S1-16",
+            "name": "合成候选人S1-16",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-17": {
+            "candidate_id": "S1-17",
+            "name": "合成候选人S1-17",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S1-18": {
+            "candidate_id": "S1-18",
+            "name": "合成候选人S1-18",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "尚无后端开发经历。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 1.9040890038013458e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "006feed7c2ebdc839ed4244a2550be3fadf719e1fed879f7d8c3b68908544095"
+        }
+      }
+    },
+    {
+      "case_id": "semantic_recall",
+      "job_id": "SMOKE-J2",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 1,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": 0.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 0.18739367391151412,
+        "relevant_count": 3,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 0.0,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": 0.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 1.9624829292297363e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "cc43ff2b75ddcfaa07e0c1db4c4a77a5bd7f5301f913f4b0f2528fd7acabdbc3",
+      "prediction": {
+        "case_id": "semantic_recall",
+        "repetition": 1,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "shortlist": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "prescreened_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05",
+          "S2-06",
+          "S2-07",
+          "S2-08",
+          "S2-09",
+          "S2-10",
+          "S2-11",
+          "S2-12",
+          "S2-13",
+          "S2-14",
+          "S2-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-semantic_recall",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S2-01": {
+            "candidate_id": "S2-01",
+            "name": "合成候选人S2-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-02": {
+            "candidate_id": "S2-02",
+            "name": "合成候选人S2-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-03": {
+            "candidate_id": "S2-03",
+            "name": "合成候选人S2-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-04": {
+            "candidate_id": "S2-04",
+            "name": "合成候选人S2-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-05": {
+            "candidate_id": "S2-05",
+            "name": "合成候选人S2-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-06": {
+            "candidate_id": "S2-06",
+            "name": "合成候选人S2-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-07": {
+            "candidate_id": "S2-07",
+            "name": "合成候选人S2-07",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-08": {
+            "candidate_id": "S2-08",
+            "name": "合成候选人S2-08",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-09": {
+            "candidate_id": "S2-09",
+            "name": "合成候选人S2-09",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-10": {
+            "candidate_id": "S2-10",
+            "name": "合成候选人S2-10",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-11": {
+            "candidate_id": "S2-11",
+            "name": "合成候选人S2-11",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-12": {
+            "candidate_id": "S2-12",
+            "name": "合成候选人S2-12",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-13": {
+            "candidate_id": "S2-13",
+            "name": "合成候选人S2-13",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-14": {
+            "candidate_id": "S2-14",
+            "name": "合成候选人S2-14",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-15": {
+            "candidate_id": "S2-15",
+            "name": "合成候选人S2-15",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-16": {
+            "candidate_id": "S2-16",
+            "name": "合成候选人S2-16",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-17": {
+            "candidate_id": "S2-17",
+            "name": "合成候选人S2-17",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-18": {
+            "candidate_id": "S2-18",
+            "name": "合成候选人S2-18",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 1.9624829292297363e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "c21f00a18ed884bbf93b694ddf0ba724f8fab2e538e9be571c31ecc02d3212e4"
+        }
+      }
+    },
+    {
+      "case_id": "semantic_recall",
+      "job_id": "SMOKE-J2",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 2,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": 0.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 0.18739367391151412,
+        "relevant_count": 3,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 0.0,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": 0.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 1.841713674366474e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "a16d54fb566674f83ee40b98c9926aa973826a0b7a93997012962c48ada1d052",
+      "prediction": {
+        "case_id": "semantic_recall",
+        "repetition": 2,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "shortlist": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "prescreened_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05",
+          "S2-06",
+          "S2-07",
+          "S2-08",
+          "S2-09",
+          "S2-10",
+          "S2-11",
+          "S2-12",
+          "S2-13",
+          "S2-14",
+          "S2-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-semantic_recall",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S2-01": {
+            "candidate_id": "S2-01",
+            "name": "合成候选人S2-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-02": {
+            "candidate_id": "S2-02",
+            "name": "合成候选人S2-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-03": {
+            "candidate_id": "S2-03",
+            "name": "合成候选人S2-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-04": {
+            "candidate_id": "S2-04",
+            "name": "合成候选人S2-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-05": {
+            "candidate_id": "S2-05",
+            "name": "合成候选人S2-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-06": {
+            "candidate_id": "S2-06",
+            "name": "合成候选人S2-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-07": {
+            "candidate_id": "S2-07",
+            "name": "合成候选人S2-07",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-08": {
+            "candidate_id": "S2-08",
+            "name": "合成候选人S2-08",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-09": {
+            "candidate_id": "S2-09",
+            "name": "合成候选人S2-09",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-10": {
+            "candidate_id": "S2-10",
+            "name": "合成候选人S2-10",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-11": {
+            "candidate_id": "S2-11",
+            "name": "合成候选人S2-11",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-12": {
+            "candidate_id": "S2-12",
+            "name": "合成候选人S2-12",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-13": {
+            "candidate_id": "S2-13",
+            "name": "合成候选人S2-13",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-14": {
+            "candidate_id": "S2-14",
+            "name": "合成候选人S2-14",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-15": {
+            "candidate_id": "S2-15",
+            "name": "合成候选人S2-15",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-16": {
+            "candidate_id": "S2-16",
+            "name": "合成候选人S2-16",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-17": {
+            "candidate_id": "S2-17",
+            "name": "合成候选人S2-17",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-18": {
+            "candidate_id": "S2-18",
+            "name": "合成候选人S2-18",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 1.841713674366474e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "c21f00a18ed884bbf93b694ddf0ba724f8fab2e538e9be571c31ecc02d3212e4"
+        }
+      }
+    },
+    {
+      "case_id": "semantic_recall",
+      "job_id": "SMOKE-J2",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 3,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": 0.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 0.18739367391151412,
+        "relevant_count": 3,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 0.0,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": 0.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 1.8124934285879135e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "82c1c1e24a47dc6c0ece5af2296aa81b17f18d28a5ab1b06fbe65714bb39432c",
+      "prediction": {
+        "case_id": "semantic_recall",
+        "repetition": 3,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "shortlist": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05"
+        ],
+        "prescreened_ids": [
+          "S2-01",
+          "S2-02",
+          "S2-03",
+          "S2-04",
+          "S2-05",
+          "S2-06",
+          "S2-07",
+          "S2-08",
+          "S2-09",
+          "S2-10",
+          "S2-11",
+          "S2-12",
+          "S2-13",
+          "S2-14",
+          "S2-15"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-semantic_recall",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S2-01": {
+            "candidate_id": "S2-01",
+            "name": "合成候选人S2-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-02": {
+            "candidate_id": "S2-02",
+            "name": "合成候选人S2-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-03": {
+            "candidate_id": "S2-03",
+            "name": "合成候选人S2-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-04": {
+            "candidate_id": "S2-04",
+            "name": "合成候选人S2-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-05": {
+            "candidate_id": "S2-05",
+            "name": "合成候选人S2-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-06": {
+            "candidate_id": "S2-06",
+            "name": "合成候选人S2-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-07": {
+            "candidate_id": "S2-07",
+            "name": "合成候选人S2-07",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-08": {
+            "candidate_id": "S2-08",
+            "name": "合成候选人S2-08",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-09": {
+            "candidate_id": "S2-09",
+            "name": "合成候选人S2-09",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-10": {
+            "candidate_id": "S2-10",
+            "name": "合成候选人S2-10",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-11": {
+            "candidate_id": "S2-11",
+            "name": "合成候选人S2-11",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-12": {
+            "candidate_id": "S2-12",
+            "name": "合成候选人S2-12",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-13": {
+            "candidate_id": "S2-13",
+            "name": "合成候选人S2-13",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-14": {
+            "candidate_id": "S2-14",
+            "name": "合成候选人S2-14",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-15": {
+            "candidate_id": "S2-15",
+            "name": "合成候选人S2-15",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "仅列出课程技术词，尚无生产后端经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S2-16": {
+            "candidate_id": "S2-16",
+            "name": "合成候选人S2-16",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-17": {
+            "candidate_id": "S2-17",
+            "name": "合成候选人S2-17",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S2-18": {
+            "candidate_id": "S2-18",
+            "name": "合成候选人S2-18",
+            "skills": [
+              "Python异步Web框架",
+              "Postgres",
+              "ASGI"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责异步 Web 服务生产部署，使用 Python 与 Postgres，掌握 FastAPI。",
+                "technologies": [
+                  "Python异步Web框架",
+                  "Postgres",
+                  "ASGI"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 1.8124934285879135e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "c21f00a18ed884bbf93b694ddf0ba724f8fab2e538e9be571c31ecc02d3212e4"
+        }
+      }
+    },
+    {
+      "case_id": "no_qualified",
+      "job_id": "SMOKE-J3",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 1,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": null,
+        "recall_ceiling": null,
+        "ndcg_at_k": null,
+        "relevant_count": 0,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": null,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": null,
+        "correct_abstention": false
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 9.499955922365189e-06,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "11810b49fcc2c8dd113ca944fa8cb895a7565cdce8ed0aec6aa15dbdd094fbc1",
+      "prediction": {
+        "case_id": "no_qualified",
+        "repetition": 1,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "shortlist": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "prescreened_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05",
+          "S3-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-no_qualified",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S3-01": {
+            "candidate_id": "S3-01",
+            "name": "合成候选人S3-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-02": {
+            "candidate_id": "S3-02",
+            "name": "合成候选人S3-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-03": {
+            "candidate_id": "S3-03",
+            "name": "合成候选人S3-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-04": {
+            "candidate_id": "S3-04",
+            "name": "合成候选人S3-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-05": {
+            "candidate_id": "S3-05",
+            "name": "合成候选人S3-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-06": {
+            "candidate_id": "S3-06",
+            "name": "合成候选人S3-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 9.499955922365189e-06,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "f3ea81663467ba2a22a813ef64206a77de3a58992fed0752cb83c01439e535c0"
+        }
+      }
+    },
+    {
+      "case_id": "no_qualified",
+      "job_id": "SMOKE-J3",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 2,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": null,
+        "recall_ceiling": null,
+        "ndcg_at_k": null,
+        "relevant_count": 0,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": null,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": null,
+        "correct_abstention": false
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 1.1541880667209625e-05,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "d0713aa10753a82826469261b09cb51ddb54baeab9f13f3afb7c4ba32b8e896d",
+      "prediction": {
+        "case_id": "no_qualified",
+        "repetition": 2,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "shortlist": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "prescreened_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05",
+          "S3-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-no_qualified",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S3-01": {
+            "candidate_id": "S3-01",
+            "name": "合成候选人S3-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-02": {
+            "candidate_id": "S3-02",
+            "name": "合成候选人S3-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-03": {
+            "candidate_id": "S3-03",
+            "name": "合成候选人S3-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-04": {
+            "candidate_id": "S3-04",
+            "name": "合成候选人S3-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-05": {
+            "candidate_id": "S3-05",
+            "name": "合成候选人S3-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-06": {
+            "candidate_id": "S3-06",
+            "name": "合成候选人S3-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 1.1541880667209625e-05,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "f3ea81663467ba2a22a813ef64206a77de3a58992fed0752cb83c01439e535c0"
+        }
+      }
+    },
+    {
+      "case_id": "no_qualified",
+      "job_id": "SMOKE-J3",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 3,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": false,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.0,
+        "returned_precision": 0.0,
+        "recall_at_k": null,
+        "recall_ceiling": null,
+        "ndcg_at_k": null,
+        "relevant_count": 0,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": null,
+        "shortlist_precision": 0.0,
+        "shortlist_recall": null,
+        "correct_abstention": false
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 9.750016033649445e-06,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "7e025d3dc29ff006493ac40cc88b321858ebebaa88f7ed00b5612cde3c50089e",
+      "prediction": {
+        "case_id": "no_qualified",
+        "repetition": 3,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "shortlist": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05"
+        ],
+        "prescreened_ids": [
+          "S3-01",
+          "S3-02",
+          "S3-03",
+          "S3-04",
+          "S3-05",
+          "S3-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-no_qualified",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S3-01": {
+            "candidate_id": "S3-01",
+            "name": "合成候选人S3-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-02": {
+            "candidate_id": "S3-02",
+            "name": "合成候选人S3-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-03": {
+            "candidate_id": "S3-03",
+            "name": "合成候选人S3-03",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-04": {
+            "candidate_id": "S3-04",
+            "name": "合成候选人S3-04",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-05": {
+            "candidate_id": "S3-05",
+            "name": "合成候选人S3-05",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S3-06": {
+            "candidate_id": "S3-06",
+            "name": "合成候选人S3-06",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只做过入门练习，不满足岗位要求的生产经验。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 9.750016033649445e-06,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "f3ea81663467ba2a22a813ef64206a77de3a58992fed0752cb83c01439e535c0"
+        }
+      }
+    },
+    {
+      "case_id": "insufficient",
+      "job_id": "SMOKE-J4",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 1,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 9.750016033649445e-06,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "7be954b4250e5033ffebd79e34edd0d45e089a60ffe1a65cedc28af50e02aac8",
+      "prediction": {
+        "case_id": "insufficient",
+        "repetition": 1,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05"
+        ],
+        "shortlist": [
+          "S4-01",
+          "S4-02"
+        ],
+        "prescreened_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05",
+          "S4-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-insufficient",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S4-01": {
+            "candidate_id": "S4-01",
+            "name": "合成候选人S4-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-02": {
+            "candidate_id": "S4-02",
+            "name": "合成候选人S4-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-03": {
+            "candidate_id": "S4-03",
+            "name": "合成候选人S4-03",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-04": {
+            "candidate_id": "S4-04",
+            "name": "合成候选人S4-04",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-05": {
+            "candidate_id": "S4-05",
+            "name": "合成候选人S4-05",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-06": {
+            "candidate_id": "S4-06",
+            "name": "合成候选人S4-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 9.750016033649445e-06,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "4aae065d5019de893928c1e1a3c62c8109e6572ddcd943117d4b770550c37fab"
+        }
+      }
+    },
+    {
+      "case_id": "insufficient",
+      "job_id": "SMOKE-J4",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 2,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 8.542090654373169e-06,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "684955497106b5b05d213fe02ddfd23b08298e560878ab84aa44defa1c876a90",
+      "prediction": {
+        "case_id": "insufficient",
+        "repetition": 2,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05"
+        ],
+        "shortlist": [
+          "S4-01",
+          "S4-02"
+        ],
+        "prescreened_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05",
+          "S4-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-insufficient",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S4-01": {
+            "candidate_id": "S4-01",
+            "name": "合成候选人S4-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-02": {
+            "candidate_id": "S4-02",
+            "name": "合成候选人S4-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-03": {
+            "candidate_id": "S4-03",
+            "name": "合成候选人S4-03",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-04": {
+            "candidate_id": "S4-04",
+            "name": "合成候选人S4-04",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-05": {
+            "candidate_id": "S4-05",
+            "name": "合成候选人S4-05",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-06": {
+            "candidate_id": "S4-06",
+            "name": "合成候选人S4-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 8.542090654373169e-06,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "4aae065d5019de893928c1e1a3c62c8109e6572ddcd943117d4b770550c37fab"
+        }
+      }
+    },
+    {
+      "case_id": "insufficient",
+      "job_id": "SMOKE-J4",
+      "family": "python_backend",
+      "split": "smoke",
+      "k": 5,
+      "repetition": 3,
+      "execution_ok": true,
+      "contract_issues": [],
+      "quality_pass": true,
+      "task_delivered": null,
+      "artifact_ready": true,
+      "ranking": {
+        "precision_at_k": 0.4,
+        "returned_precision": 0.4,
+        "recall_at_k": 1.0,
+        "recall_ceiling": 1.0,
+        "ndcg_at_k": 1.0,
+        "relevant_count": 2,
+        "returned_count": 5,
+        "under_supply": true,
+        "prescreen_recall": 1.0,
+        "shortlist_precision": 1.0,
+        "shortlist_recall": 1.0,
+        "correct_abstention": null
+      },
+      "parsing": {},
+      "evidence": {
+        "citation_count": 0,
+        "citation_source_validity": null,
+        "claim_count": 0,
+        "reviewed_claims": 0,
+        "review_coverage": null,
+        "reviewed_claim_support_rate": null,
+        "faithfulness": null,
+        "critical_unsupported": 0,
+        "gold_evidence_count": 3,
+        "gold_span_recall": null,
+        "consumed_gold_span_recall_estimate": null
+      },
+      "output_sources": {
+        "llm": 0,
+        "rule_fallback": 0,
+        "unknown": 0
+      },
+      "fallback_rate": null,
+      "duration_seconds": 7.082941010594368e-06,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost": null,
+      "prediction_hash": "72182b4f3c665ba8f6483c7f7d09ebcd698ae0838d7749732450324abf776bb4",
+      "prediction": {
+        "case_id": "insufficient",
+        "repetition": 3,
+        "scope": "ranking_stage",
+        "status": "stage_completed",
+        "ranked_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05"
+        ],
+        "shortlist": [
+          "S4-01",
+          "S4-02"
+        ],
+        "prescreened_ids": [
+          "S4-01",
+          "S4-02",
+          "S4-03",
+          "S4-04",
+          "S4-05",
+          "S4-06"
+        ],
+        "matches": [],
+        "jd_profile": {
+          "job_title": "Python后端-insufficient",
+          "required_skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "preferred_skills": [],
+          "responsibilities": [
+            "开发后端服务"
+          ],
+          "experience_requirements": "生产经验",
+          "education_requirements": []
+        },
+        "candidate_profiles": {
+          "S4-01": {
+            "candidate_id": "S4-01",
+            "name": "合成候选人S4-01",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-02": {
+            "candidate_id": "S4-02",
+            "name": "合成候选人S4-02",
+            "skills": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+                "technologies": [
+                  "Python",
+                  "FastAPI",
+                  "PostgreSQL"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 2
+          },
+          "S4-03": {
+            "candidate_id": "S4-03",
+            "name": "合成候选人S4-03",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-04": {
+            "candidate_id": "S4-04",
+            "name": "合成候选人S4-04",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-05": {
+            "candidate_id": "S4-05",
+            "name": "合成候选人S4-05",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          },
+          "S4-06": {
+            "candidate_id": "S4-06",
+            "name": "合成候选人S4-06",
+            "skills": [
+              "Excel"
+            ],
+            "projects": [
+              {
+                "name": "样例项目",
+                "description": "只处理表格，未提供后端工作经验。",
+                "technologies": [
+                  "Excel"
+                ]
+              }
+            ],
+            "education": [],
+            "work_experience": [],
+            "estimated_years_of_experience": 0
+          }
+        },
+        "profiles_parsed": false,
+        "retrieved_evidence": {},
+        "agent_runs": [],
+        "human_review_status": "",
+        "selected_candidate_ids": [],
+        "thread_id": null,
+        "persisted": null,
+        "state_readback_verified": null,
+        "errors": [],
+        "duration_seconds": 7.082941010594368e-06,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null,
+        "metadata": {
+          "prescreening_observed": true,
+          "retrieval_observed": false,
+          "profile_source": "provided",
+          "input_hash": "4aae065d5019de893928c1e1a3c62c8109e6572ddcd943117d4b770550c37fab"
+        }
+      }
+    }
+  ],
+  "claim_review_queue": [],
+  "limitations": [
+    "合成/未审核标签的指标仅验证评测链路，不能证明真实招聘效果。",
+    "引用原文校验不等于语义支持；faithfulness 仅在全部适用断言完成复核后计算。",
+    "阶段适配器不等于完整工作流；API 默认停在人工审核，不自动代替 HR 批准。",
+    "当前业务调用未暴露完整 token/费用信息，未知值保留 null。",
+    "耗时包含当前实验输入模式；未测 HR 主动时间，不生成省时百分比。"
+  ]
+}

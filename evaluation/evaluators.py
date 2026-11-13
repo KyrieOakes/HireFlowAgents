@@ -112,7 +112,7 @@ def extract_claims(prediction: Prediction) -> list[dict]:
 
 
 def evidence_metrics(case: EvalCase, prediction: Prediction, reviews: list[ClaimReview]) -> tuple[dict, list[dict]]:
-    """引用归属用原文验证，语义支持用绑定输出的人工复核，二者分开报告。"""
+    """引用归属与语义支持分开报告，复核来源显式区分 AI 与人工。"""
     resumes = {candidate.candidate_id: " ".join(candidate.resume_text.split()) for candidate in case.candidates}
     citations = []
     for match in prediction.matches:
@@ -142,6 +142,11 @@ def evidence_metrics(case: EvalCase, prediction: Prediction, reviews: list[Claim
             "prediction_hash": digest, **claim,
             "verdict": verdict, "reviewer": review.reviewer if review else "",
             "reason": review.reason if review else "", "critical": review.critical if review else False,
+            "reviewer_type": review.reviewer_type if review else "unspecified",
+            "reviewer_model": review.reviewer_model if review else "",
+            "rubric_version": review.rubric_version if review else "",
+            "source_excerpts": review.source_excerpts if review else [],
+            "issue_type": review.issue_type if review else "",
         })
     supported = verdicts.count("supported")
     applicable = supported + verdicts.count("unsupported")
@@ -155,12 +160,20 @@ def evidence_metrics(case: EvalCase, prediction: Prediction, reviews: list[Claim
         retrieval_hits.append(any(gold_text in text for text in raw_texts))
         consumed_hits.append(any(gold_text in text for text in consumed))
     fully_reviewed = bool(claims) and reviewed_count == len(claims)
+    source_counts = {kind: sum(item["verdict"] is not None and item["reviewer_type"] == kind for item in queued)
+                     for kind in ["human", "ai", "unspecified"]}
+    source_kinds = [kind for kind, count in source_counts.items() if count]
+    method = "unreviewed" if not source_kinds else source_kinds[0] if len(source_kinds) == 1 else "mixed"
     return {
         "citation_count": len(citations), "citation_source_validity": safe_mean(citations),
         "claim_count": len(claims), "reviewed_claims": reviewed_count,
         "review_coverage": reviewed_count / len(claims) if claims else None,
         "reviewed_claim_support_rate": supported / applicable if applicable else None,
         "faithfulness": supported / applicable if fully_reviewed and applicable else None,
+        "assessment_method": method, "reviewer_counts": source_counts,
+        "supported_claims": supported, "unsupported_claims": verdicts.count("unsupported"),
+        "not_applicable_claims": verdicts.count("not_applicable"),
+        "human_faithfulness": supported / applicable if fully_reviewed and applicable and method == "human" else None,
         "critical_unsupported": critical_unsupported,
         "gold_evidence_count": len(case.gold_evidence),
         "gold_span_recall": safe_mean(retrieval_hits) if prediction.metadata.get("retrieval_observed") else None,

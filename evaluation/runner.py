@@ -153,7 +153,7 @@ async def run_experiment(manifest, cases, dataset_hash, formal, target, target_n
         "summary": aggregate(rows), "cases": rows, "claim_review_queue": queue,
         "limitations": [
             "合成/未审核标签的指标仅验证评测链路，不能证明真实招聘效果。" if not formal else "结论仅适用于当前数据集范围及标注口径。",
-            "引用原文校验不等于语义支持；faithfulness 仅在全部适用断言完成复核后计算。",
+            "引用原文校验不等于语义支持；AI/人工复核来源分别记录，AI复核不作为独立人工金标准。",
             "阶段适配器不等于完整工作流；API 默认停在人工审核，不自动代替 HR 批准。",
             "当前业务调用未暴露完整 token/费用信息，未知值保留 null。",
             "耗时包含当前实验输入模式；未测 HR 主动时间，不生成省时百分比。",
