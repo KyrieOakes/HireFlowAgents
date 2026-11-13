@@ -65,3 +65,6 @@ frontend/.next/
 
 # 逐例评测可能含简历和人工评价，生成结果留本机，不纳入修改前快照
 evaluation/reports/experiments/
+
+# 一键启动的本机锁与临时运行输出
+.hireflow-run/

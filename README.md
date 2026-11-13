@@ -38,6 +38,17 @@ HireFlow 模拟完整招聘流程：JD 分析 → 简历解析 → LangGraph 粗
 
 ## 快速开始
 
+### macOS一键启动
+
+在项目根目录双击 **`启动HireFlow.command`**。它会激活或创建`hireflowagents`
+环境、补齐依赖，启动Docker Desktop、PostgreSQL、Qdrant、所需LM Studio模型和
+前后端，检查就绪后自动打开页面。重复双击会复用已运行的项目服务。
+首次使用需要本机已安装Docker Desktop、Conda、Node.js及本地模式所需的LM Studio；
+已有`.env`配置不会被覆盖，云端凭据仍使用自己的配置。
+保持启动窗口开启；关闭窗口或按Ctrl+C只会停止该窗口本次新启动的前后端。
+运行输出存于被Git忽略的`.hireflow-run/runtime/`，不会创建开发日志文档。
+
+
 ### 1. 环境准备
 
 ```bash
