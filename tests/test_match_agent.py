@@ -38,6 +38,7 @@ def test_match_candidate_structure():
         assert result["recommendation"] == "Strong Match"
         assert "dimension_scores" in result
         assert result["candidate_id"] == "C001"
+        assert result["output_source"] == "llm"
     asyncio.run(run())
 
 
@@ -97,6 +98,7 @@ def test_match_candidate_fallback_when_llm_output_is_truncated():
             )
 
         assert result["candidate_id"] == "C001"
+        assert result["output_source"] == "rule_fallback"
         assert result["total_score"] > 0
         assert result["recommendation"] in {"Strong Match", "Medium Match", "Weak Match", "Not Recommended"}
         assert "兜底评分" in result["summary"]

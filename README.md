@@ -33,7 +33,7 @@ HireFlow 模拟完整招聘流程：JD 分析 → 简历解析 → LangGraph 粗
 - 独立面试工作台: 每位入选候选人使用专属动态路由，按“问题 → 评价 → 邮件”分步跟进
 - 上下文返回: 从面试工作台返回名单页时，使用显式 job/thread 参数恢复本轮结果，不误加载其他历史任务
 - LLM 稳定性兜底: 简历语义错位修复、匹配输出截断兜底评分
-- 85 个测试 (0 failures)，覆盖 SSE 事件、有界并发、两阶段精排和 interrupt/resume
+- 分层回归测试覆盖 SSE、有界并发、两阶段精排、interrupt/resume 与产品测评口径
 - Next.js 前端 (HR/ATS 工作台风格)
 
 ## 快速开始
@@ -76,18 +76,25 @@ python -m app.cli demo                      # 内置示例数据
 python -m app.cli run <JD.txt> <简历目录>    # 自定义数据
 ```
 
-### 6. 评估报告
+### 6. 产品测评
 
 ```bash
-cd evaluation
-jupyter notebook 系统评估报告.ipynb         # 8 个 Cell
-python run_eval.py                          # 自动化脚本
+# 默认只跑离线合成冒烟样例，不调用模型
+python evaluation/run_eval.py
+# 低预算真实模型试跑：一个含 6 人的合成案例
+python evaluation/run_eval.py --target llm --case-id insufficient
+# 已保存结果可在人工复核后回放，不重复调用模型
+python evaluation/run_rag_eval.py --target replay --predictions <报告目录>/predictions.jsonl --reviews <报告目录>/claim_reviews.jsonl
 ```
+
+完整口径、数据标注、四组对照、真实工作流入口、结果与限制见
+[logs/评测方法.md](logs/评测方法.md)。合成冒烟结果不表示真实招聘准确率。
+原 `系统评估报告.ipynb` 是历史 proxy 演示，不作为新评测的正式入口。
 
 ### 7. 测试
 
 ```bash
-pytest tests/                               # 85 tests
+pytest tests/                               # 以实际输出为准
 pytest tests/ -v                            # 详细
 ```
 

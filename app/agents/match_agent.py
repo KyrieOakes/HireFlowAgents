@@ -128,6 +128,8 @@ async def match_candidate(
         from app.services.llm_service import _fix_unicode_strings
         result_dict = _fix_unicode_strings(match_result.model_dump())
         result_dict["candidate_id"] = candidate_profile.get("candidate_id", "unknown")
+        # 评测需区分原生模型产物与规则接管，不能用返回成功掩盖模型失败。
+        result_dict["output_source"] = "llm"
         return result_dict
     except Exception as exc:
         # 单个候选人 LLM 评分失败时，不能让整个 Top 5 匹配接口 500。
@@ -318,6 +320,8 @@ def _fallback_match_result(
         "evidence": [],
         "recommendation": _recommendation_from_score(total),
         "summary": "LLM 精排失败，已使用规则兜底评分，建议人工复核。",
+        # 规则兜底保留独立来源，后续工作流原始结果可直接统计降级率。
+        "output_source": "rule_fallback",
     }
 
 

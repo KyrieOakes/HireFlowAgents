@@ -1,0 +1,14 @@
+{
+  "dataset_id": "hireflow-framework-smoke",
+  "version": "1.0",
+  "purpose": "framework_smoke",
+  "annotation_source": "synthetic_assertions",
+  "description": "合成链路验证：常规、语义召回、全员不合格、合格者不足五人；未经过 HR 标注。",
+  "aliases": {
+    "JS": "JavaScript",
+    "Postgres": "PostgreSQL",
+    "Bachelor": "学士"
+  },
+  "cases_file": "cases.jsonl",
+  "human_reviewed_facets": []
+}
