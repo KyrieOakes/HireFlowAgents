@@ -387,3 +387,12 @@ def test_normalized_formula_checked_independently(case, prediction):
     assert not contract_issues(case, prediction)
     prediction.matches[0]["total_score"] += 1
     assert any("公式不一致" in issue for issue in contract_issues(case, prediction))
+
+
+def test_missing_acceptance_is_unassessed_not_automatic_pass(case):
+    """有标签但未设门槛时，不能因返回了名单就宣称任务质量合格。"""
+    from evaluation.models import Acceptance
+    case.acceptance = Acceptance()
+    prediction = asyncio.run(make_stage_target("keyword")(case.public_input(), 1))
+    row, _ = evaluate_prediction(case, prediction, {}, [])
+    assert row["quality_pass"] is None

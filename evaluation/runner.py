@@ -84,11 +84,14 @@ def aggregate(rows: list[dict]) -> dict:
                 scores.append(len(first & second) / len(union) if union else 1.0)
         stability.append({"case_id": case_id, "successful_repetitions": len(sets), "shortlist_jaccard": safe_mean(scores)})
     known_costs = [row["cost"] for row in rows if row["cost"] is not None]
+    verified_lower = safe_mean([safe_mean([row["quality_pass"] is True for row in attempts]) for attempts in groups.values()])
+    possible_upper = safe_mean([safe_mean([row["quality_pass"] is not False for row in attempts]) for attempts in groups.values()])
     return {
         "unique_jobs": len(groups), "attempted_runs": len(rows),
         "failed_runs": sum(not row["execution_ok"] for row in rows),
         "contract_failed_runs": sum(bool(row["contract_issues"]) for row in rows),
         "quality_unassessed_runs": sum(row["quality_pass"] is None for row in rows),
+        "quality_pass_bounds_due_to_unassessed": [verified_lower, possible_upper],
         "metrics": metrics, "stability": stability,
         "cost_observed_runs": len(known_costs), "known_cost_total": sum(known_costs) if known_costs else None,
         "total_cost": sum(known_costs) if len(known_costs) == len(rows) else None,
@@ -183,6 +186,8 @@ def write_report(report: dict, output_root: str | Path) -> Path:
     for row in report["cases"]:
         lines.append(f"| {row['case_id']} | {row['repetition']} | {row['execution_ok']} | {_format(row['ranking']['precision_at_k'])} | {_format(row['ranking']['ndcg_at_k'])} | {len(row['contract_issues'])} |")
     lines += ["", "## 解释边界", ""] + [f"- {limit}" for limit in report["limitations"]]
+    lower, upper = report["summary"]["quality_pass_bounds_due_to_unassessed"]
+    lines += ["", f"将未评估任务保留在分母，质量验收通过比例下界/上界为 {_format(lower)} / {_format(upper)}。这是未完成复核带来的计数界限，不是统计置信区间。"]
     lines += ["", "原始预测、契约问题、解析字段结果、输入/代码指纹及人工复核队列见同目录 JSON/JSONL。", ""]
     (directory / "report.md").write_text("\n".join(lines), encoding="utf-8")
     return directory

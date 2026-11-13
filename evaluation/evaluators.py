@@ -199,6 +199,9 @@ def evaluate_prediction(case: EvalCase, prediction: Prediction, aliases: dict, r
     else:
         # 质量关注系统实际建议面试的人，不能用前五名中高分者掩盖全部拒荐。
         gates.append(bool(prediction.shortlist))
+        if acceptance.min_precision is None and acceptance.min_recall is None and not acceptance.required_candidate_ids:
+            # 标注了相关度但没写验收标准，不等于已经通过任务质量验收。
+            gates.append(None)
     if acceptance.min_precision is not None:
         precision = ranking["shortlist_precision"] if ranking["under_supply"] else ranking["precision_at_k"]
         gates.append(precision >= acceptance.min_precision if precision is not None else not suitable and not prediction.shortlist)
