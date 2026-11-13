@@ -142,6 +142,9 @@ def main():
     references = {"baseline": experiments / "20261113T145655-23038548/report.json",
                   "before": experiments / "20261113T144842-45bf2cbd/report.json",
                   "after": experiments / "20261113T145433-a98df87c/report.json"}
+    # 克隆仓库后可能没有被Git忽略的运行目录，使用已审核、版本化的同份合成来源。
+    references = {name: path if path.exists() else project / "evaluation/published/sources" / f"{name}.json"
+                  for name, path in references.items()}
     verification = json.loads(args.verification.read_text()) if args.verification else None
     snapshot = build_snapshot(project, args.reviewed_report, references, verification)
     output = args.output or project / "evaluation/published"

@@ -1,0 +1,2 @@
+<!-- 项目现有HF字标的矢量站点图标，避免浏览器请求缺失的favicon.ico。 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#0b1424"/><text x="32" y="41" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="600" fill="white">HF</text></svg>
