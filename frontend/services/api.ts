@@ -99,8 +99,18 @@ export async function uploadResume(
 }
 
 /** 解析简历 */
-export async function parseResume(candidateId: string): Promise<{ candidate_id: string; profile: CandidateProfile }> {
+export async function parseResume(candidateId: string): Promise<{
+  candidate_id: string;
+  profile: CandidateProfile;
+  rag_indexed: boolean;
+  rag_index_warning: string | null;
+}> {
   return request(`/resumes/${candidateId}/parse`, { method: "POST" });
+}
+
+/** 只重建简历证据索引，保留已经解析的画像，避免重复调用大模型。 */
+export async function reindexResume(candidateId: string): Promise<{ candidate_id: string; rag_indexed: boolean }> {
+  return request(`/resumes/${candidateId}/index`, { method: "POST" });
 }
 
 /** 上传 PDF/DOCX/TXT 简历文件 (multipart) */

@@ -256,7 +256,11 @@ def index_resume_text(
     init_collection(RESUME_COLLECTION)
 
     import uuid
-    point_ids = [str(uuid.uuid4()) for _ in chunks]
+    # 同一候选人、同一文本块使用固定 ID；索引失败后重试执行 upsert，不重复增加向量。
+    point_ids = [
+        str(uuid.uuid5(uuid.NAMESPACE_URL, f"hireflow:resume:{candidate_id}:{index}:{text}"))
+        for index, text in enumerate(chunk_texts)
+    ]
     return store_chunks(
         chunks=chunk_texts,
         embeddings=embeddings,

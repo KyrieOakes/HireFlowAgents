@@ -10,6 +10,7 @@ GET  /resumes/{id}           → 获取候选人详情
 GET  /resumes/               → 获取所有候选人列表
 """
 
+import asyncio
 import uuid
 import tempfile
 import os
@@ -238,32 +239,15 @@ async def parse_resume_endpoint(
 
     crud.update_candidate_profile(db, candidate_id, profile)
 
-    # ---- RAG 索引: 切分简历 → Embedding → Qdrant ----
-    from app.services.rag_service import index_resume_text
     # 即使索引失败也要给响应稳定的状态字段，不能引用尚未赋值的局部变量。
     rag_indexed = False
     rag_index_warning = None
     try:
-        point_ids = index_resume_text(
-            resume_text=candidate.resume_text,
-            candidate_id=candidate_id,
-            source="resume_parse",
-        )
-        # 保存 chunk → Qdrant point 映射到数据库
-        from app.services.document_loader import chunk_documents
-        from langchain_core.documents import Document
-        doc = Document(page_content=candidate.resume_text, metadata={"source": "resume_parse"})
-        chunks = chunk_documents([doc])
-        crud.save_resume_chunks(
-            db,
-            candidate_id,
-            chunks,
-            point_ids,
-            replace_existing=True,
-        )
-        rag_indexed = bool(point_ids)
+        await _index_candidate_resume(db, candidate)
+        rag_indexed = True
     except Exception as error:
         # 画像解析仍然保留，但必须把 RAG 失败明确返回，不能再静默伪装成解析全成功。
+        db.rollback()
         rag_index_warning = (
             "候选人画像已解析，但简历证据索引失败；请确认 Qdrant 已启动且 "
             f"Embedding 模型可用。原因：{str(error)[:200]}"
@@ -275,6 +259,43 @@ async def parse_resume_endpoint(
         "rag_indexed": rag_indexed,
         "rag_index_warning": rag_index_warning,
     }
+
+
+async def _index_candidate_resume(db: Session, candidate) -> None:
+    """为已有候选人建立索引并替换文本块映射；失败向上传播，不重新解析画像。"""
+    from app.services.rag_service import index_resume_text
+    from app.services.document_loader import chunk_documents
+    from langchain_core.documents import Document
+
+    # Embedding/Qdrant 是同步网络调用，在线程中执行，让另外两份简历能够继续解析。
+    # 数据库会话留在当前请求里使用，不在线程之间共享。
+    point_ids = await asyncio.to_thread(
+        index_resume_text,
+        resume_text=candidate.resume_text,
+        candidate_id=candidate.candidate_id,
+        source="resume_parse",
+    )
+    if not point_ids:
+        raise ValueError("简历没有可建立索引的文本块")
+    document = Document(page_content=candidate.resume_text, metadata={"source": "resume_parse"})
+    chunks = chunk_documents([document])
+    crud.save_resume_chunks(
+        db, candidate.candidate_id, chunks, point_ids, replace_existing=True,
+    )
+
+
+@router.post("/{candidate_id}/index")
+async def reindex_resume_endpoint(candidate_id: str, db: Session = Depends(get_db)):
+    """重试失败的 RAG 索引；输入候选人 ID，成功后返回索引状态。"""
+    candidate = crud.get_candidate(db, candidate_id)
+    if not candidate:
+        raise HTTPException(status_code=404, detail="候选人不存在")
+    try:
+        await _index_candidate_resume(db, candidate)
+    except Exception as error:
+        db.rollback()
+        raise HTTPException(status_code=503, detail=f"简历证据索引失败: {str(error)[:200]}")
+    return {"candidate_id": candidate_id, "rag_indexed": True}
 
 
 @router.patch("/{candidate_id}")
@@ -323,7 +344,7 @@ async def get_candidate(
 
 @router.get("/")
 async def list_candidates(db: Session = Depends(get_db)):
-    """获取所有候选人列表。"""
+    """返回候选人列表及画像，让刷新或重新进入页面后仍能显示技能标签。"""
     candidates = crud.get_all_candidates(db)
     return [
         {
@@ -331,7 +352,10 @@ async def list_candidates(db: Session = Depends(get_db)):
             "name": c.name,
             "email": c.email,
             "filename": c.resume_filename,
+            # 保留 filename 兼容旧调用方，同时与详情接口和前端 Candidate 类型对齐。
+            "resume_filename": c.resume_filename,
             "has_profile": c.profile_json is not None,
+            "profile": c.profile_json,
         }
         for c in candidates
     ]

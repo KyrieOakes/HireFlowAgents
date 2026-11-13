@@ -1,14 +1,16 @@
 // ================================================================
-// 简历管理页 — 录入简历 / 解析 / 查看画像
+// 简历管理页 — 批量录入 / 最多三份并发解析 / 失败重试 / 查看画像
 // ================================================================
 
 import { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { Candidate, CandidateProfile } from "@/types";
 import {
   listCandidates,
   uploadResume,
   uploadResumeFile,
   parseResume,
+  reindexResume,
   getCandidate,
   updateCandidateName,
   deleteCandidate,
@@ -17,6 +19,39 @@ import LoadingButton from "@/components/LoadingButton";
 import ErrorMessage from "@/components/ErrorMessage";
 import EmptyState from "@/components/EmptyState";
 import JsonPanel from "@/components/JsonPanel";
+import { createTaskQueue } from "@/services/taskQueue";
+
+// 保留已上传文件的候选人 ID，解析失败后重试时不会再次上传或创建候选人。
+type UploadStatus = "ready" | "queued" | "uploading" | "parsing" | "completed" | "failed";
+interface UploadItem {
+  id: string;
+  file: File;
+  status: UploadStatus;
+  candidateId?: string;
+  requestedName?: string;
+  error?: string;
+  warning?: string;
+}
+
+// 非阻塞的小窗口：保留错误详情和重试入口，用户可以继续操作其他候选人。
+interface Notice {
+  id: string;
+  title: string;
+  message: string;
+  warning?: boolean;
+  retry?: () => void;
+  retryLabel?: string;
+}
+
+const UPLOAD_STATUS_LABELS: Record<UploadStatus, string> = {
+  ready: "待上传", queued: "等待处理", uploading: "上传中", parsing: "解析中",
+  completed: "已完成", failed: "处理失败",
+};
+
+/** 将不同来源的异常转换成用户可读的提示文字。 */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "处理失败，请重试";
+}
 
 export default function ResumesPage() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -33,10 +68,14 @@ export default function ResumesPage() {
   const [editingNameValue, setEditingNameValue] = useState("");
   const [renaming, setRenaming] = useState<Record<string, boolean>>({});
   const parsingLock = useRef<Set<string>>(new Set()); // 防抖锁
-  // 文件上传状态
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadPreview, setUploadPreview] = useState(""); // 上传后显示提取的文本预览
+  // 批量任务与手动解析共享队列，任何时候最多同时执行 3 个任务。
+  const [taskQueue] = useState(() => createTaskQueue(3));
+  const [uploadItems, setUploadItems] = useState<UploadItem[]>([]);
+  const uploadItemsRef = useRef<UploadItem[]>([]);
+  const uploadLocks = useRef<Set<string>>(new Set());
+  const listRequest = useRef(0); // 忽略较早返回的列表请求，避免旧数据覆盖新数据。
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const uploading = uploadItems.some((item) => ["queued", "uploading", "parsing"].includes(item.status));
   const fileRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null); // 候选人列表区域引用, 用于滚动
 
@@ -60,7 +99,11 @@ export default function ResumesPage() {
     if (showPageLoading) setLoading(true);
     else setRefreshing(true);
     setError(null);
-    try { setCandidates(await listCandidates()); }
+    const requestId = ++listRequest.current;
+    try {
+      const items = await listCandidates();
+      if (requestId === listRequest.current) setCandidates(items);
+    }
     catch (e: any) { setError(e.message); }
     finally {
       if (showPageLoading) setLoading(false);
@@ -81,70 +124,173 @@ export default function ResumesPage() {
     finally { setCreating(false); }
   }
 
-  // 上传 PDF/DOCX/TXT 文件 → 自动提取文本 → 自动解析 → 滚动到列表
-  async function handleFileUpload() {
-    if (!uploadFile) return;
-    setUploading(true);
-    setError(null);
-    try {
-      // Step 1: 上传文件, 后端提取文本
-      const result = await uploadResumeFile(uploadFile, name.trim() || undefined);
-      const newCandidateId = result.candidate_id;
-      setUploadPreview(result.text_preview);
-      setUploadFile(null);
-      setName(""); setFilename("");
-
-      // Step 2: 刷新候选人列表 (新候选人出现在列表中)
-      await loadCandidates({ showPageLoading: false });
-
-      // Step 3: 自动触发解析 (按钮显示"解析中")
-      if (!parsingLock.current.has(newCandidateId)) {
-        parsingLock.current.add(newCandidateId);
-        setParsing((p) => ({ ...p, [newCandidateId]: true }));
-        try {
-          const result = await parseResume(newCandidateId);
-          markCandidateParsed(newCandidateId, result.profile);
-          await loadCandidates({ showPageLoading: false }); // 后台刷新, 显示"已解析"和技能标签
-        } catch (e: any) { /* 解析失败不阻塞, 用户可手动重试 */ }
-        finally {
-          parsingLock.current.delete(newCandidateId);
-          setParsing((p) => ({ ...p, [newCandidateId]: false }));
-        }
-      }
-
-      // Step 4: 滚动到候选人列表区域
-      setTimeout(() => {
-        listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 200);
-
-    } catch (e: any) { setError(e.message); }
-    finally { setUploading(false); }
+  /** 同步更新 ref 和界面，连续点击、拖拽或重试时都能拿到最新文件状态。 */
+  function updateUploadItems(items: UploadItem[]) {
+    uploadItemsRef.current = items;
+    setUploadItems(items);
   }
 
-  // 解析简历 (防抖锁)
+  /** 只修改一份文件的进度，保留其候选人 ID 和其他任务的状态。 */
+  function patchUploadItem(id: string, patch: Partial<UploadItem>) {
+    updateUploadItems(uploadItemsRef.current.map((item) => item.id === id ? { ...item, ...patch } : item));
+  }
+
+  /** 移除文件时同步关闭它的上传失败提示，避免保留已经失效的重试按钮。 */
+  function removeUploadItem(id: string) {
+    updateUploadItems(uploadItemsRef.current.filter((item) => item.id !== id));
+    setNotices((items) => items.filter((notice) => notice.id !== `upload:${id}`));
+  }
+
+  /** 同一任务仅保留一个提示，防止连续重试时堆叠重复小窗口。 */
+  function showNotice(notice: Notice) {
+    setNotices((items) => [...items.filter((item) => item.id !== notice.id), notice]);
+  }
+
+  /** 多选和拖拽走同一入口；同一文件在当前清单里只添加一次。 */
+  function addUploadFiles(files: File[]) {
+    const items = [...uploadItemsRef.current];
+    for (const file of files) {
+      if (!/\.(pdf|docx|txt|md)$/i.test(file.name)) {
+        showNotice({ id: `format:${file.name}`, title: `「${file.name}」无法上传`, message: "支持 PDF、DOCX、TXT、MD 格式。" });
+        continue;
+      }
+      const duplicate = items.some((item) => item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified);
+      if (!duplicate) items.push({ id: crypto.randomUUID(), file, status: "ready" });
+    }
+    updateUploadItems(items);
+  }
+
+  /** 索引失败单独提示并重建，避免为同一份画像重复请求大模型。 */
+  function reportIndexWarning(candidateId: string, label: string, warning: string, itemId?: string) {
+    showNotice({
+      id: `index:${candidateId}`, title: `「${label}」画像已完成，证据索引失败`, message: warning,
+      warning: true, retryLabel: "重建索引", retry: () => { void handleReindex(candidateId, label, itemId); },
+    });
+  }
+
+  /** 将选中的文件排队；每份任务独立处理异常，全部结束后统一同步列表。 */
+  async function runUploadItems(ids: string[]) {
+    const items = uploadItemsRef.current.filter((item) => ids.includes(item.id)
+      && ["ready", "failed"].includes(item.status) && !uploadLocks.current.has(item.id)
+      && (!item.candidateId || !parsingLock.current.has(item.candidateId)));
+    // 批量上传分别识别姓名，只有单文件首次上传才使用可选的人工姓名。
+    const singleName = items.length === 1 ? name.trim() || undefined : undefined;
+    const tasks = items.map((item) => {
+      uploadLocks.current.add(item.id);
+      if (item.candidateId) {
+        parsingLock.current.add(item.candidateId);
+        setParsing((current) => ({ ...current, [item.candidateId!]: true }));
+      }
+      const requestedName = item.status === "ready" ? singleName : item.requestedName;
+      patchUploadItem(item.id, { status: "queued", error: undefined, requestedName });
+      setNotices((current) => current.filter((notice) => notice.id !== `upload:${item.id}`));
+
+      return taskQueue.run(async () => {
+        let candidateId = item.candidateId;
+        try {
+          // 上传完成立刻记住 ID；之后任何解析重试都跳过上传步骤。
+          if (!candidateId) {
+            patchUploadItem(item.id, { status: "uploading" });
+            const uploaded = await uploadResumeFile(item.file, requestedName);
+            candidateId = uploaded.candidate_id;
+            patchUploadItem(item.id, { candidateId });
+            parsingLock.current.add(candidateId);
+            setParsing((current) => ({ ...current, [candidateId!]: true }));
+            ++listRequest.current;
+            setCandidates((current) => [{
+              candidate_id: candidateId!, name: uploaded.name,
+              resume_filename: uploaded.filename, has_profile: false,
+            }, ...current.filter((candidate) => candidate.candidate_id !== candidateId)]);
+          }
+          patchUploadItem(item.id, { status: "parsing" });
+          const result = await parseResume(candidateId);
+          markCandidateParsed(candidateId, result.profile);
+          const warning = result.rag_indexed ? undefined : result.rag_index_warning || "候选人画像已保存，但证据索引未完成，请重试索引。";
+          patchUploadItem(item.id, { status: "completed", warning });
+          if (warning) reportIndexWarning(candidateId, item.file.name, warning, item.id);
+        } catch (error) {
+          const message = errorMessage(error);
+          patchUploadItem(item.id, { status: "failed", error: message });
+          showNotice({
+            id: `upload:${item.id}`, title: `「${item.file.name}」${candidateId ? "解析" : "上传"}失败`, message,
+            retryLabel: candidateId ? "重试解析" : "重新上传", retry: () => { void runUploadItems([item.id]); },
+          });
+        } finally {
+          uploadLocks.current.delete(item.id);
+          if (candidateId) {
+            parsingLock.current.delete(candidateId);
+            setParsing((current) => ({ ...current, [candidateId!]: false }));
+          }
+        }
+      });
+    });
+    if (!tasks.length) return;
+    setName("");
+    await Promise.all(tasks);
+    await loadCandidates({ showPageLoading: false });
+  }
+
+  /** 开始处理清单里尚未上传的文件，失败项目由各自的重试按钮控制。 */
+  function handleFileUpload() {
+    void runUploadItems(uploadItemsRef.current.filter((item) => item.status === "ready").map((item) => item.id));
+  }
+
+  /** 手动解析也进入同一个三并发队列，避免与批量解析叠加突破上限。 */
   async function handleParse(candidateId: string) {
     if (parsingLock.current.has(candidateId)) return;
+    const uploadItem = uploadItemsRef.current.find((item) => item.candidateId === candidateId && item.status === "failed");
+    if (uploadItem) { await runUploadItems([uploadItem.id]); return; }
     parsingLock.current.add(candidateId);
     setParsing((p) => ({ ...p, [candidateId]: true }));
-    setError(null);
+    const label = candidates.find((candidate) => candidate.candidate_id === candidateId)?.name || candidateId;
+    setNotices((items) => items.filter((notice) => notice.id !== `parse:${candidateId}`));
     try {
-      const result = await parseResume(candidateId);
+      const result = await taskQueue.run(() => parseResume(candidateId));
       markCandidateParsed(candidateId, result.profile);
+      if (!result.rag_indexed) reportIndexWarning(candidateId, label, result.rag_index_warning || "证据索引未完成，请重试索引。");
       await loadCandidates({ showPageLoading: false });
-    } catch (e: any) { setError(e.message); }
+    } catch (error) {
+      showNotice({ id: `parse:${candidateId}`, title: `「${label}」解析失败`, message: errorMessage(error), retryLabel: "重试解析", retry: () => { void handleParse(candidateId); } });
+    }
     finally {
       parsingLock.current.delete(candidateId);
       setParsing((p) => ({ ...p, [candidateId]: false }));
     }
   }
 
+  /** 只重试索引，继续复用队列名额和候选人锁。 */
+  async function handleReindex(candidateId: string, label: string, itemId?: string) {
+    if (parsingLock.current.has(candidateId)) return;
+    parsingLock.current.add(candidateId);
+    setParsing((current) => ({ ...current, [candidateId]: true }));
+    setNotices((items) => items.filter((notice) => notice.id !== `index:${candidateId}`));
+    if (itemId) patchUploadItem(itemId, { status: "queued" });
+    try {
+      await taskQueue.run(async () => {
+        if (itemId) patchUploadItem(itemId, { status: "parsing" });
+        await reindexResume(candidateId);
+      });
+      if (itemId) patchUploadItem(itemId, { warning: undefined });
+    } catch (error) {
+      const warning = errorMessage(error);
+      if (itemId) patchUploadItem(itemId, { warning });
+      reportIndexWarning(candidateId, label, warning, itemId);
+    } finally {
+      if (itemId) patchUploadItem(itemId, { status: "completed" });
+      parsingLock.current.delete(candidateId);
+      setParsing((current) => ({ ...current, [candidateId]: false }));
+    }
+  }
+
   // 解析成功后先就地更新当前卡片，避免等待整页刷新时出现白屏或交互中断。
   function markCandidateParsed(candidateId: string, profile: CandidateProfile) {
+    ++listRequest.current;
     setCandidates((items) =>
       items.map((candidate) => {
         if (candidate.candidate_id !== candidateId) return candidate;
         return {
           ...candidate,
+          name: candidate.name?.startsWith("申请人") && profile.name ? profile.name : candidate.name,
           email: profile.email || candidate.email,
           has_profile: true,
           profile,
@@ -213,23 +359,10 @@ export default function ResumesPage() {
     }
   }
 
-  // 读取本地 .txt/.md 文件
-  // TXT/MD 文本文件读取 (用于粘贴区)
+  /** 文件选择器支持一次选多份；清空原生 input 后可以再次选择同一文件。 */
   function handleFileRead(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // 如果是 PDF/DOCX → 走文件上传流程
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext === "pdf" || ext === "docx") {
-      setUploadFile(file);
-      setFilename(file.name);
-      return;
-    }
-    // TXT/MD → 读取为文本填入编辑区
-    setFilename(file.name);
-    const reader = new FileReader();
-    reader.onload = () => setResumeText(reader.result as string);
-    reader.readAsText(file);
+    addUploadFiles(Array.from(e.target.files || []));
+    e.target.value = "";
   }
 
   if (loading) {
@@ -246,11 +379,25 @@ export default function ResumesPage() {
 
       {error && <div className="mb-4"><ErrorMessage message={error} /></div>}
 
+      {/* 提示挂到 body，避开页面动画的 transform，确保长列表下也固定在屏幕右下角。 */}
+      {notices.length > 0 && typeof document !== "undefined" && createPortal(<div className="fixed bottom-4 right-4 z-[110] flex max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto">
+        {notices.map((notice) => (
+          <div key={notice.id} role={notice.warning ? "status" : "alert"} className={`rounded-xl border bg-white p-4 shadow-lg ${notice.warning ? "border-amber-300" : "border-rose-200"}`}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="break-all text-sm font-semibold text-slate-900">{notice.title}</p>
+              <button aria-label="关闭提示" onClick={() => setNotices((items) => items.filter((item) => item.id !== notice.id))} className="text-slate-400 hover:text-slate-700">×</button>
+            </div>
+            <p className="mt-2 break-words text-xs text-slate-600">{notice.message}</p>
+            {notice.retry && <button onClick={notice.retry} className="mt-3 text-sm font-medium text-sky-700 hover:text-sky-900">{notice.retryLabel || "重试"}</button>}
+          </div>
+        ))}
+      </div>, document.body)}
+
       {/* ---- 录入表单 ---- */}
       <div className="glass-pad">
         <div className="mb-4">
           <h2 className="text-base font-semibold text-slate-900">录入简历</h2>
-          <p className="mt-1 text-sm text-slate-500">支持 PDF、DOCX、TXT、MD，文件上传后可自动触发解析。</p>
+          <p className="mt-1 text-sm text-slate-500">支持批量上传 PDF、DOCX、TXT、MD，最多同时解析 3 份。</p>
         </div>
 
         {/* ---- PDF/DOCX 文件上传区 ---- */}
@@ -262,52 +409,57 @@ export default function ResumesPage() {
           onDrop={(e) => {
             e.preventDefault();
             e.currentTarget.classList.remove("border-blue-500","bg-blue-50");
-            const f = e.dataTransfer.files?.[0];
-            if (f) {
-              const ext = f.name.split(".").pop()?.toLowerCase();
-              if (ext === "pdf" || ext === "docx") { setUploadFile(f); setFilename(f.name); }
-              else { const r = new FileReader(); r.onload = () => setResumeText(r.result as string); r.readAsText(f); setFilename(f.name); }
-            }
+            addUploadFiles(Array.from(e.dataTransfer.files));
           }}
         >
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-white/80 text-sm font-semibold text-slate-500 shadow-sm">CV</div>
           <p className="text-sm text-slate-600">
-            <span className="font-medium text-sky-700">点击选择</span> 或拖拽 PDF / DOCX / TXT 文件到此处
+            <span className="font-medium text-sky-700">点击多选文件</span> 或拖拽多份简历到此处
           </p>
-          <p className="mt-1 text-xs text-slate-400">支持 PDF, DOCX, TXT, MD 格式</p>
+          <p className="mt-1 text-xs text-slate-400">批量导入会分别识别姓名；处理期间请保持当前页面打开。</p>
           <input
             ref={fileRef}
             type="file"
+            multiple
+            aria-label="选择简历文件"
             accept=".pdf,.docx,.txt,.md"
             onChange={handleFileRead}
             className="hidden"
           />
         </div>
 
-        {/* 已选文件提示 */}
-        {uploadFile && (
-          <div className="mb-4 flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50/80 p-3">
-            <div className="flex items-center gap-2">
-              <span className="chip-blue">文件</span>
-              <span className="text-sm text-slate-700">{uploadFile.name}</span>
-              <span className="text-xs text-slate-400">({(uploadFile.size / 1024).toFixed(0)} KB)</span>
+        {/* 每份文件独立显示进度、失败原因和重试按钮。 */}
+        {uploadItems.length > 0 && (
+          <div className="mb-4 space-y-3 rounded-lg border border-sky-200 bg-sky-50/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="text-sm text-slate-700">
+                共 {uploadItems.length} 份 · 已完成 {uploadItems.filter((item) => item.status === "completed").length} 份 · 失败 {uploadItems.filter((item) => item.status === "failed").length} 份
+              </p>
+              <div className="flex gap-3">
+                <LoadingButton onClick={handleFileUpload} loading={uploading} disabled={!uploadItems.some((item) => item.status === "ready")}>
+                  批量上传并解析
+                </LoadingButton>
+                <button onClick={() => updateUploadItems(uploadItemsRef.current.filter((item) => item.status !== "completed" || !!item.warning))} className="text-xs text-slate-500 hover:text-slate-800">清除已完成</button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <LoadingButton onClick={handleFileUpload} loading={uploading} disabled={!uploadFile}>
-                上传并解析
-              </LoadingButton>
-              <button onClick={() => { setUploadFile(null); setFilename(""); }} className="px-3 py-2 text-sm text-slate-500 hover:text-slate-700">
-                取消
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* 上传后文本预览 */}
-        {uploadPreview && (
-          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3">
-            <p className="mb-1 text-xs font-medium text-emerald-700">文件上传成功，已自动提取文本:</p>
-            <pre className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-emerald-800">{uploadPreview}</pre>
+            <ul className="max-h-80 space-y-2 overflow-y-auto" aria-label="上传文件清单">
+              {uploadItems.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-sm text-slate-700">{item.file.name} <span className="text-xs text-slate-400">({(item.file.size / 1024).toFixed(0)} KB)</span></p>
+                    <p className={`mt-1 text-xs ${item.status === "failed" ? "text-rose-600" : item.warning ? "text-amber-700" : "text-slate-500"}`}>
+                      {item.warning && item.status === "completed" ? "画像已完成，索引待重试" : UPLOAD_STATUS_LABELS[item.status]}
+                    </p>
+                    {item.error && <p className="mt-1 break-words text-xs text-rose-600">{item.error}</p>}
+                  </div>
+                  <div className="flex gap-3 text-sm">
+                    {item.status === "failed" && <button onClick={() => { void runUploadItems([item.id]); }} className="text-sky-700">重试</button>}
+                    {item.status === "completed" && item.warning && item.candidateId && <button onClick={() => { void handleReindex(item.candidateId!, item.file.name, item.id); }} className="text-amber-700">重建索引</button>}
+                    {["ready", "failed", "completed"].includes(item.status) && <button aria-label={`移除 ${item.file.name}`} onClick={() => removeUploadItem(item.id)} className="text-slate-500">移除</button>}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -316,7 +468,7 @@ export default function ResumesPage() {
           <p className="mb-2 text-xs text-slate-400">或手动粘贴简历文本:</p>
           <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-2">
             <input
-              type="text" placeholder="候选人姓名 (可选, 匿名简历自动命名)" value={name}
+              type="text" placeholder="候选人姓名 (文本或单文件可选)" value={name}
               onChange={(e) => setName(e.target.value)}
               className="field"
             />
@@ -412,7 +564,7 @@ export default function ResumesPage() {
                 <LoadingButton onClick={() => handleView(c.candidate_id)} loading={false} variant="secondary">
                   详情
                 </LoadingButton>
-                <LoadingButton onClick={() => handleDelete(c.candidate_id, c.name)} loading={false} variant="danger">
+                <LoadingButton onClick={() => handleDelete(c.candidate_id, c.name)} loading={false} disabled={!!parsing[c.candidate_id]} variant="danger">
                   删除
                 </LoadingButton>
               </div>
