@@ -37,25 +37,25 @@ class DimensionScores(BaseModel):
     """
 
     # 技术技能匹配得分
-    technical_skills: float = Field(..., description="技术技能得分")
+    technical_skills: float = Field(..., ge=0, le=30, allow_inf_nan=False, description="技术技能得分")
 
     # 项目相关性得分
-    project_relevance: float = Field(..., description="项目相关性得分")
+    project_relevance: float = Field(..., ge=0, le=20, allow_inf_nan=False, description="项目相关性得分")
 
     # 工作经验得分
-    experience: float = Field(..., description="工作经验得分")
+    experience: float = Field(..., ge=0, le=15, allow_inf_nan=False, description="工作经验得分")
 
     # 教育背景得分
-    education: float = Field(..., description="教育背景得分")
+    education: float = Field(..., ge=0, le=10, allow_inf_nan=False, description="教育背景得分")
 
     # 领域相关性得分
-    domain_relevance: float = Field(..., description="领域相关性得分")
+    domain_relevance: float = Field(..., ge=0, le=10, allow_inf_nan=False, description="领域相关性得分")
 
     # 沟通表达得分 (从简历质量推断)
-    communication: float = Field(..., description="沟通表达得分")
+    communication: float = Field(..., ge=0, le=5, allow_inf_nan=False, description="沟通表达得分")
 
     # 风险扣分 (负数，如 -5 表示扣了 5 分)
-    risk_penalty: float = Field(default=0.0, description="风险扣分")
+    risk_penalty: float = Field(default=0.0, ge=-10, le=0, allow_inf_nan=False, description="风险扣分")
 
 
 class MatchResult(BaseModel):
@@ -68,7 +68,7 @@ class MatchResult(BaseModel):
     # 候选人 ID
     candidate_id: str = Field(..., description="候选人ID")
 
-    # 总分: 各维度得分之和 (包含 risk_penalty)
+    # 总分: 正向维度和 / 90 * 100 + risk_penalty，最后限制到 0–100
     # 由各维度分数计算得出，不需要 LLM 生成
     total_score: float = Field(..., description="总匹配分数")
 

@@ -62,8 +62,19 @@ def contract_issues(case: EvalCase, prediction: Prediction) -> list[str]:
                 issues.append(f"{cid}: {key} 越界或缺失")
             else:
                 values.append(value)
-        if len(values) == 7 and not math.isclose(sum(values), score, abs_tol=0.11):
-            issues.append(f"{cid}: 总分与维度之和不一致")
+        formula = match.get("score_formula", "legacy_raw_sum")
+        if formula not in {"legacy_raw_sum", "normalized_positive_v1"}:
+            issues.append(f"{cid}: 未知评分公式")
+        if len(values) == 7:
+            expected_total = sum(values)
+            if formula == "normalized_positive_v1":
+                # 独立计算而非调用生产 scoring 函数，避免两边共享同一个算术错误。
+                positive_max = sum(limits.values())
+                expected_total = max(0, min(100, sum(dimensions[key] for key in limits) / positive_max * 100 + dimensions["risk_penalty"]))
+                if match.get("positive_score_max") != positive_max:
+                    issues.append(f"{cid}: 归一化分母与 Rubric 不一致")
+            if not math.isclose(expected_total, score, abs_tol=0.11):
+                issues.append(f"{cid}: 总分与维度之和或已声明公式不一致")
         expected = "Strong Match" if score >= 80 else "Medium Match" if score >= 65 else "Weak Match" if score >= 50 else "Not Recommended"
         if match.get("recommendation") != expected:
             issues.append(f"{cid}: 推荐等级与分数不一致")

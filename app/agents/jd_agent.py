@@ -364,5 +364,8 @@ def _generate_rubric(jd_dict: Dict[str, Any]) -> Dict[str, Any]:
         "communication": {"max_score": 5, "weight": 0.05},
         "risk_penalty": {"max_score": -10, "weight": -0.10},
         "total": 100,
+        # 正向原始满分90，归一化到100后再扣风险分，与服务端评分契约一致。
+        "positive_score_max": 90,
+        "score_formula": "normalized_positive_v1",
     }
     return rubric

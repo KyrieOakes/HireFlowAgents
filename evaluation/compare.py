@@ -17,9 +17,11 @@ def compare_reports(first: dict, second: dict, samples: int = 2000, seed: int = 
         """返回完整岗位分组；失败输出已由 runner 计入指标。"""
         result = defaultdict(list)
         for row in report["cases"]:
-            result[row["case_id"]].append(row)
+            result[row["job_id"]].append(row)
         return result
     a, b = by_job(first), by_job(second)
+    if {(row["case_id"], row["job_id"], row["k"]) for row in first["cases"]} != {(row["case_id"], row["job_id"], row["k"]) for row in second["cases"]}:
+        raise ValueError("案例集合或 k 不同，不得挑选共同成功案例")
     if set(a) != set(b):
         raise ValueError("案例集合不同，不能只比较共同的成功案例")
     if samples < 1:

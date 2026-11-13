@@ -34,7 +34,9 @@ def test_match_candidate_structure():
                 jd_profile={"job_title":"Python后端","required_skills":["Python"]},
                 candidate_profile={"candidate_id":"C001","name":"张三","skills":["Python"]},
             )
-        assert result["total_score"] == 85.0
+        assert result["total_score"] == 83.8
+        assert result["model_total_score"] == 85.0
+        assert result["score_formula"] == "normalized_positive_v1"
         assert result["recommendation"] == "Strong Match"
         assert "dimension_scores" in result
         assert result["candidate_id"] == "C001"

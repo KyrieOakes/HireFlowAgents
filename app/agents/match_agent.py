@@ -24,6 +24,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from app.services.llm_service import call_llm_async, call_llm_structured
 from app.schemas.match_schema import MatchResult, DimensionScores
 from app.utils.config import settings
+from app.services.scoring import normalize_match_result
 
 
 def _clip_text(value: Any, limit: int = 220) -> str:
@@ -100,6 +101,7 @@ async def match_candidate(
 - 很少匹配: 0-39%
 
 【重要规则】
+- 正向六维满分合计90，系统按 正向和/90*100 + 风险扣分 计算总分并定级；total_score仅作原始参考
 - 每个分数给出理由(strengths/risks中)
 - 有evidence必须引用
 - 不编造信息
@@ -130,7 +132,7 @@ async def match_candidate(
         result_dict["candidate_id"] = candidate_profile.get("candidate_id", "unknown")
         # 评测需区分原生模型产物与规则接管，不能用返回成功掩盖模型失败。
         result_dict["output_source"] = "llm"
-        return result_dict
+        return normalize_match_result(result_dict)
     except Exception as exc:
         # 单个候选人 LLM 评分失败时，不能让整个 Top 5 匹配接口 500。
         # 这里返回可解释的规则兜底结果，前端仍能完成排序和面试流程。
@@ -292,15 +294,9 @@ def _fallback_match_result(
     communication_score = 3.0
     risk_penalty = -6.0
 
-    total = round(
-        technical + project_score + experience_score + education_score + domain + communication_score + risk_penalty,
-        1,
-    )
-    total = max(0.0, min(100.0, total))
-
-    return {
+    return normalize_match_result({
         "candidate_id": candidate_profile.get("candidate_id", "unknown"),
-        "total_score": total,
+        "total_score": 0.0,
         "dimension_scores": {
             "technical_skills": technical,
             "project_relevance": project_score,
@@ -318,11 +314,11 @@ def _fallback_match_result(
             _clip_text(error, 120),
         ],
         "evidence": [],
-        "recommendation": _recommendation_from_score(total),
+        "recommendation": "Not Recommended",
         "summary": "LLM 精排失败，已使用规则兜底评分，建议人工复核。",
         # 规则兜底保留独立来源，后续工作流原始结果可直接统计降级率。
         "output_source": "rule_fallback",
-    }
+    })
 
 
 async def batch_match_candidates(

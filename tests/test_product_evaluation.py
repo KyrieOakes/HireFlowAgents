@@ -369,3 +369,21 @@ def test_rag_failure_keeps_only_private_collection_name(tmp_path, dataset):
     metadata = report["cases"][0]["prediction"]["metadata"]
     assert metadata["evaluation_collection"] == backend.collection
     assert metadata["index_cleanup"] == "retained_after_failure"
+
+
+def test_same_job_variants_do_not_inflate_independent_sample_count(tmp_path, dataset):
+    """同一岗位的两个案例变体，统计时仍然只有一个独立岗位。"""
+    manifest, cases, digest, formal = dataset
+    cases[1].job_id = cases[0].job_id
+    report = asyncio.run(run_experiment(manifest, cases[:2], digest, formal, make_stage_target("keyword"), "keyword", project_root=tmp_path))
+    assert report["summary"]["unique_jobs"] == 1
+    assert compare_reports(report, report, samples=20)["metrics"]["precision_at_k"]["applicable_jobs"] == 1
+
+
+def test_normalized_formula_checked_independently(case, prediction):
+    """新公式由独立评估器复算；篡改归一化结果仍会被发现。"""
+    from app.services.scoring import normalize_match_result
+    prediction.matches = [normalize_match_result(match) for match in prediction.matches]
+    assert not contract_issues(case, prediction)
+    prediction.matches[0]["total_score"] += 1
+    assert any("公式不一致" in issue for issue in contract_issues(case, prediction))

@@ -42,7 +42,7 @@ def aggregate(rows: list[dict]) -> dict:
     """先合并一个岗位的重复实验，再宏平均；失败任务仍属于该岗位。"""
     groups = defaultdict(list)
     for row in rows:
-        groups[row["case_id"]].append(row)
+        groups[row["job_id"]].append(row)
     paths = {
         "precision_at_k": ("ranking", "precision_at_k"), "ndcg_at_k": ("ranking", "ndcg_at_k"),
         "recall_at_k": ("ranking", "recall_at_k"), "prescreen_recall": ("ranking", "prescreen_recall"),
@@ -72,7 +72,10 @@ def aggregate(rows: list[dict]) -> dict:
             job_values.append(safe_mean(attempt_values))
         metrics[name] = {"macro_mean": safe_mean(job_values), "applicable_jobs": sum(value is not None for value in job_values)}
     stability = []
-    for case_id, attempts in groups.items():
+    case_groups = defaultdict(list)
+    for row in rows:
+        case_groups[row["case_id"]].append(row)
+    for case_id, attempts in case_groups.items():
         sets = [set(row["prediction"]["shortlist"]) for row in attempts if row["execution_ok"]]
         scores = []
         for index, first in enumerate(sets):
