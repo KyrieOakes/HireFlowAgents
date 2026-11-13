@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-11-13T15:27:10.932306+11:00",
+  "published_at": "2026-11-13T15:38:38.310226+11:00",
   "snapshot_id": "hireflow-source-grounding-v1.1",
   "scope": {
     "dataset_kind": "synthetic",
@@ -3179,7 +3179,13 @@
       "issue_label": "与来源一致"
     }
   ],
-  "verification": null,
+  "verification": {
+    "passed": 144,
+    "warnings": 15,
+    "elapsed_seconds": 7.58,
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/ -q -p no:cacheprovider",
+    "checked_at": "2026-11-13T15:38:10.304410+11:00"
+  },
   "lineage": {
     "reviewed_experiment": "20261113T152700-91df21fc",
     "prediction_hash": "074d87c12732ee027353560dc07570cbeddfd25cdcd99972b09ceca7d0d4d258",

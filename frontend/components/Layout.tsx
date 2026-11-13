@@ -27,7 +27,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950 text-sm font-semibold text-white">
               HF
             </span>
-            <span>
+            <span className="hidden sm:block">
               <span className="block text-base font-semibold tracking-tight text-slate-950">HireFlow</span>
               <span className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">
                 Recruiting Agents
