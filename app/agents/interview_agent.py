@@ -17,9 +17,22 @@ Interview Agent: 面试问题生成 Agent。
 """
 
 import asyncio
+import re
 from typing import Dict, Any, List
 
 from app.services.llm_service import call_llm, parse_json_response
+from app.services.screening import has_term
+
+
+def _asks_about(label: str, question: str) -> bool:
+    """判断已有问题是否覆盖指定技能。忽略“经验”等后缀，保留英文词界和准确别名。"""
+    if has_term(label, question):
+        return True
+    # “上线经验”和“请讲讲服务上线的经历”属于同一追问，Java 与 JavaScript 则不同。
+    core = re.sub(r"(?:的)?(?:相关)?(?:经验|经历|能力|实践)$", "", label.strip()).strip()
+    if core in ("团队协作", "团队合作"):
+        return "团队协作" in question or "团队合作" in question
+    return bool(len(core) >= 2 and core != label and has_term(core, question))
 
 
 async def generate_questions(
@@ -115,11 +128,11 @@ question_type 字段: 英文枚举值
 
     # 指定追问不能因为模型遗漏而消失。最多补一个中性问题，完整清单始终在面试页可见。
     checks = jd_profile.get("interview_checks") or []
-    missing = [label for label in checks if not any(label.casefold() in q["question"].casefold() for q in questions)]
+    missing = [label for label in checks if not any(_asks_about(label, q["question"]) for q in questions)]
     if missing:
         questions = questions[:9] + [{
             "question_type": "behavioral",
-            "question": f"关于“{'、'.join(missing[:2])}”，你有哪些相关接触？可以结合一个例子讲讲自己的分工吗？",
+            "question": f"能讲讲与“{'、'.join(missing[:2])}”相关的经历吗？你负责哪部分，结果如何？",
             "purpose": "核对招聘人员留到面试确认的条件",
         }]
     if not questions:

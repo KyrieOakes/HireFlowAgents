@@ -252,3 +252,23 @@ def test_image_dimensions_are_checked_before_ocr(client, monkeypatch):
     for extension in ["jpg", "png"]:
         response = client.post("/jobs/extract", files={"file": ("x." + extension, image.tobytes(extension))})
         assert response.status_code == 422 and "像素" in response.text
+
+
+@pytest.mark.parametrize("check,question,expected_count", [
+    ("上线经验", "请介绍一次服务上线的经历。", 1),
+    ("PostgreSQL 经验", "请举例说明怎样优化 Postgres 慢查询。", 1),
+    ("团队协作", "团队合作中遇到分歧，你如何处理？", 1),
+    ("Java", "你在 JavaScript 项目中的分工是什么？", 2),
+    ("SQL", "你如何选择 PostgreSQL 的索引？", 2),
+])
+def test_interview_avoids_duplicate_follow_ups(monkeypatch, check, question, expected_count):
+    """同一追问只问一次。相邻的技术词不能互相替代。"""
+    import asyncio
+    import json
+    from app.agents import interview_agent
+
+    monkeypatch.setattr(interview_agent, "call_llm", lambda **kwargs: json.dumps([{"question": question}]))
+    output = asyncio.run(interview_agent.generate_questions({"interview_checks": [check]}, {}, {}))
+    assert len(output) == expected_count
+    if expected_count == 2:
+        assert check in output[1]["question"]
