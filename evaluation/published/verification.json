@@ -1,7 +1,7 @@
 {
-  "passed": 144,
-  "warnings": 15,
-  "elapsed_seconds": 7.58,
+  "passed": 165,
+  "warnings": 14,
+  "elapsed_seconds": 4.9,
   "command": "PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/ -q -p no:cacheprovider",
-  "checked_at": "2026-11-13T15:38:10.304410+11:00"
+  "checked_at": "2026-12-12T15:32:20.375796+08:00"
 }

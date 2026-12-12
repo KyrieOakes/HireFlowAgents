@@ -27,17 +27,10 @@ export interface JDProfile {
   location?: string;
 }
 
-/** 评分 Rubric */
-export interface Rubric {
-  technical_skills: { max_score: number; weight: number };
-  project_relevance: { max_score: number; weight: number };
-  experience: { max_score: number; weight: number };
-  education: { max_score: number; weight: number };
-  domain_relevance: { max_score: number; weight: number };
-  communication: { max_score: number; weight: number };
-  risk_penalty: { max_score: number; weight: number };
-  total: number;
-}
+/** 岗位接口返回各项分值，旧记录可能保留 max_score 和 weight。 */
+export type Rubric = Partial<Record<keyof DimensionScores, number | { max_score: number; weight: number }>> & {
+  total?: number;
+};
 
 /** 候选人基本信息 */
 export interface Candidate {

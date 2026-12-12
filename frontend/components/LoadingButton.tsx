@@ -11,9 +11,9 @@ interface Props {
 }
 
 const STYLES = {
-  primary:   "bg-slate-950 text-white hover:bg-slate-800 shadow-sm",
-  secondary: "bg-white/80 text-slate-700 hover:bg-white border border-slate-300 shadow-sm backdrop-blur",
-  danger:    "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
+  primary:   "btn-solid",
+  secondary: "btn",
+  danger:    "btn-solid bg-rose-600 hover:bg-rose-700",
 };
 
 export default function LoadingButton({
@@ -27,12 +27,8 @@ export default function LoadingButton({
     <button
       onClick={onClick}
       disabled={loading || disabled}
-      className={
-        `inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium
-         transition duration-200 hover:-translate-y-0.5 active:translate-y-0
-         disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 ` +
-        STYLES[variant]
-      }
+      aria-busy={loading}
+      className={STYLES[variant]}
     >
       {/* 加载动画 */}
       {loading && (

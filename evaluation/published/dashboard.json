@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-11-13T15:49:36.703307+11:00",
+  "published_at": "2026-12-12T18:32:29.431442+11:00",
   "snapshot_id": "hireflow-source-grounding-v1.1",
   "scope": {
     "dataset_kind": "synthetic",
@@ -19,6 +19,118 @@
     "coverage": 1,
     "faithfulness": 0.43859649122807015,
     "citation_source_validity": 0.5,
+    "citations": [
+      {
+        "candidate_id": "S4-01",
+        "claim_id": "584570dc0803cfb29227",
+        "text": "Python, FastAPI, PostgreSQL",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-01",
+        "claim_id": "003e330a1e4f2d2fd1f6",
+        "text": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-01",
+        "claim_id": "2013ffe65be20cab2b88",
+        "text": "生产后端服务",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-02",
+        "claim_id": "2d9301ff35b5a2bbb641",
+        "text": "Python, FastAPI, PostgreSQL",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-02",
+        "claim_id": "32b8e35a224d3453c409",
+        "text": "负责 Python FastAPI PostgreSQL 生产后端服务，独立完成部署和故障定位。",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-02",
+        "claim_id": "ce05577f0bf7f6b3216a",
+        "text": "估计经验年限: 2",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-03",
+        "claim_id": "4eec49cab08c76507117",
+        "text": "技能: Excel",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-03",
+        "claim_id": "2a2f9074e203d5e1721c",
+        "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-03",
+        "claim_id": "6a48dc4a68e181414d8c",
+        "text": "估计经验年限: 0",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-04",
+        "claim_id": "16fbf9187743f27e0d3f",
+        "text": "技能: Excel",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-04",
+        "claim_id": "7b9848cb81e67bb2a875",
+        "text": "样例项目: 只处理表格，未提供后端工作经验。 技术: Excel",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-04",
+        "claim_id": "7dc0f45ea46d7d327c6a",
+        "text": "估计经验年限: 0",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-05",
+        "claim_id": "8dc963c0272f1083d63e",
+        "text": "技能: Excel",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-05",
+        "claim_id": "10d8573bbab030cd2f49",
+        "text": "样例项目: 只处理表格，未提供后端工作经验。技术: Excel",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-05",
+        "claim_id": "3eba3527621e3b5622b0",
+        "text": "估计经验年限: 0",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-06",
+        "claim_id": "068d58ddc30f67bc9c92",
+        "text": "技能: Excel",
+        "valid": true
+      },
+      {
+        "candidate_id": "S4-06",
+        "claim_id": "47d5c0743eddf8334ace",
+        "text": "样例项目: 只处理表格，未提供后端工作经验。 技术: Excel",
+        "valid": false
+      },
+      {
+        "candidate_id": "S4-06",
+        "claim_id": "336ed2d5069fccdbdd96",
+        "text": "估计经验年限: 0",
+        "valid": false
+      }
+    ],
+    "minimum_support": 0.95,
+    "minimum_precision": 0.8,
     "critical_unsupported": 31,
     "quality_pass": false,
     "method": "证据核验",
@@ -66,7 +178,8 @@
         "prescreen_recall": 1.0,
         "shortlist_precision": 1.0,
         "shortlist_recall": 1.0,
-        "correct_abstention": null
+        "correct_abstention": null,
+        "shortlist_count": 2
       },
       "duration_seconds": 8.238783624954522,
       "output_sources": {
@@ -121,7 +234,8 @@
         "prescreen_recall": 1.0,
         "shortlist_precision": 1.0,
         "shortlist_recall": 1.0,
-        "correct_abstention": null
+        "correct_abstention": null,
+        "shortlist_count": 2
       },
       "duration_seconds": 6.6402643751353025,
       "output_sources": {
@@ -158,6 +272,45 @@
         }
       },
       "created_at": "2026-11-13T14:54:33.610508+11:00"
+    },
+    "score_example": {
+      "dimensions": [
+        {
+          "key": "technical_skills",
+          "points": 30.0,
+          "maximum": 30
+        },
+        {
+          "key": "project_relevance",
+          "points": 19.0,
+          "maximum": 20
+        },
+        {
+          "key": "experience",
+          "points": 12.0,
+          "maximum": 15
+        },
+        {
+          "key": "education",
+          "points": 6.0,
+          "maximum": 10
+        },
+        {
+          "key": "domain_relevance",
+          "points": 8.0,
+          "maximum": 10
+        },
+        {
+          "key": "communication",
+          "points": 4.0,
+          "maximum": 5
+        }
+      ],
+      "candidate_id": "S4-01",
+      "positive": 79.0,
+      "maximum": 90,
+      "penalty": -2.0,
+      "total": 85.8
     }
   },
   "baseline": {
@@ -210,7 +363,8 @@
           "prescreen_recall": 1.0,
           "shortlist_precision": 1.0,
           "shortlist_recall": 1.0,
-          "correct_abstention": null
+          "correct_abstention": null,
+          "shortlist_count": 5
         },
         "candidates": [
           {
@@ -772,7 +926,8 @@
           "prescreen_recall": 0.0,
           "shortlist_precision": 0.0,
           "shortlist_recall": 0.0,
-          "correct_abstention": null
+          "correct_abstention": null,
+          "shortlist_count": 5
         },
         "candidates": [
           {
@@ -1386,7 +1541,8 @@
           "prescreen_recall": null,
           "shortlist_precision": 0.0,
           "shortlist_recall": null,
-          "correct_abstention": false
+          "correct_abstention": false,
+          "shortlist_count": 5
         },
         "candidates": [
           {
@@ -1616,7 +1772,8 @@
           "prescreen_recall": 1.0,
           "shortlist_precision": 1.0,
           "shortlist_recall": 1.0,
-          "correct_abstention": null
+          "correct_abstention": null,
+          "shortlist_count": 2
         },
         "candidates": [
           {
@@ -3180,11 +3337,11 @@
     }
   ],
   "verification": {
-    "passed": 144,
-    "warnings": 15,
-    "elapsed_seconds": 7.58,
+    "passed": 165,
+    "warnings": 14,
+    "elapsed_seconds": 4.9,
     "command": "PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/ -q -p no:cacheprovider",
-    "checked_at": "2026-11-13T15:38:10.304410+11:00"
+    "checked_at": "2026-12-12T15:32:20.375796+08:00"
   },
   "lineage": {
     "reviewed_experiment": "20261113T152700-91df21fc",

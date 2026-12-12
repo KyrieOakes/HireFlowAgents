@@ -1,201 +1,154 @@
-// ================================================================
-// 首页 Dashboard — 系统概览
-// 展示: 岗位数量 / 候选人数量 / 快捷入口
-// ================================================================
-
+// 招聘工作台。仅依据岗位、简历的真实解析状态和本机保存的任务入口展示下一步。
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { listJobs, listCandidates } from "@/services/api";
 import type { Job, Candidate } from "@/types";
 import ErrorMessage from "@/components/ErrorMessage";
+import { Icon, JobIcon, Ring } from "@/components/Workspace";
 
+/** 在本机能找到任务标识时保留恢复入口，是否完成由进入匹配页后查询的结果决定。 */
 export default function Dashboard() {
-  const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [saved, setSaved] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastRefresh, setLastRefresh] = useState(0); // 用于触发刷新
+  const [error, setError] = useState("");
 
-  // 每次页面可见时重新拉取数据 (包括从其他页面切回来)
-  useEffect(() => {
-    loadData();
+  useEffect(() => { void loadData(); }, []);
 
-    // 监听路由变化: 从其他页面切回首页时也刷新
-    const handleRouteChange = (url: string) => {
-      if (url === "/") loadData();
-    };
-    router.events.on("routeChangeComplete", handleRouteChange);
-    return () => { router.events.off("routeChangeComplete", handleRouteChange); };
-  }, [lastRefresh]);
-
+  /** 两项数据同时就绪后再更新汇总，避免请求未完成时把未知数量显示为零。 */
   async function loadData() {
     setLoading(true);
-    setError(null);
+    setError("");
     try {
-      const [jobList, candidateList] = await Promise.all([
-        listJobs(),
-        listCandidates(),
-      ]);
+      const [jobList, candidateList] = await Promise.all([listJobs(), listCandidates()]);
       setJobs(jobList);
       setCandidates(candidateList);
-    } catch (e: any) {
-      setError(e.message || "加载失败");
+      // 浏览器禁用存储时依旧展示岗位和简历。
+      try {
+        setSaved(new Set(jobList.filter(j => localStorage.getItem(`hireflow-workflow:${j.job_id}`)).map(j => j.job_id)));
+      } catch { setSaved(new Set()); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "加载失败");
     } finally {
       setLoading(false);
     }
   }
 
-  // 统计
-  const parsedJobs = jobs.filter((j) => j.has_profile || j.jd_profile);
-  const parsedCandidates = candidates.filter((c) => c.has_profile || c.profile);
+  const parsed = jobs.filter(j => j.has_profile || j.jd_profile);
+  const pending = candidates.filter(c => !c.has_profile && !c.profile);
+  const ready = candidates.length - pending.length;
+  const missing = jobs.length - parsed.length;
+  const records = parsed.filter(j => saved.has(j.job_id));
+  // 优先展示能继续办理的岗位，保持原来的组内顺序。
+  const ordered = [...records, ...jobs.filter(j => !(j.has_profile || j.jd_profile) || !saved.has(j.job_id))];
+  const tasks = [];
+  if (records.length) tasks.push({
+    title: "继续上次匹配", desc: records[0].title || records[0].job_id, action: "查看任务",
+    href: `/matching?jobId=${encodeURIComponent(records[0].job_id)}`, icon: "clock" as const,
+  });
+  if (!jobs.length || missing) tasks.push({
+    title: jobs.length ? `${missing} 个岗位待解析` : "创建第一个岗位",
+    desc: "从岗位描述中提取职责和任职要求。", action: jobs.length ? "查看岗位" : "新建岗位",
+    href: jobs.length ? "/jobs?status=pending" : "/jobs?create=1", icon: "job" as const,
+  });
+  if (!candidates.length || pending.length) tasks.push({
+    title: candidates.length ? `${pending.length} 份简历待解析` : "导入候选人简历",
+    desc: pending.length ? pending.slice(0, 3).map(c => c.name || c.resume_filename || c.candidate_id).join("、") : "支持批量导入文件，也可粘贴简历文本。",
+    action: candidates.length ? "查看简历" : "导入简历",
+    href: candidates.length ? "/resumes?status=pending" : "/resumes?create=1", icon: "list" as const,
+  });
+  if (!tasks.length) tasks.push({
+    title: "可以开始匹配", desc: "选择岗位，核对候选人的匹配依据。", action: "选择岗位", href: "/matching", icon: "people" as const,
+  });
+  const [cursor, setCursor] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [filter, setFilter] = useState<"all" | "history" | "pending">("all");
+  // 刷新后待办可能减少，先限制下标，再读取当前任务。
+  const index = cursor % tasks.length;
+  const task = tasks[index];
+  const stats = [
+    ["岗位", parsed.length, jobs.length, "/jobs", "job"],
+    ["简历", ready, candidates.length, "/resumes", "resume"],
+  ] as const;
+  const visible = filter === "history" ? records : filter === "pending"
+    ? jobs.filter(j => !j.has_profile && !j.jd_profile) : ordered;
 
   return (
-    <div className="space-y-6 soft-enter">
-      <div className="glass-pad overflow-hidden">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="section-label">HireFlow Command Center</p>
-            <h1 className="page-title mt-2">招聘筛选工作台</h1>
-            <p className="page-subtitle">
-              管理岗位、候选人、匹配排名和面试跟进，一条流程完成从 JD 到邮件草稿的辅助决策。
-            </p>
-          </div>
-          <button
-            onClick={loadData}
-            className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:bg-white"
-          >
-            刷新数据
-          </button>
+    <div className="home-page">
+      <div className="workspace-head">
+        <h1>招聘工作台</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link href="/resumes?create=1" className="btn"><Icon name="upload" />导入简历</Link>
+          <Link href="/jobs?create=1" className="btn"><Icon name="plus" />新建岗位</Link>
         </div>
       </div>
-
-      {/* 错误提示 */}
-      {error && <ErrorMessage message={error} onRetry={loadData} />}
-
-      {/* 统计卡片 */}
-      {!error && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="岗位总数" value={jobs.length} href="/jobs" accent="slate" />
-          <StatCard label="已解析岗位" value={parsedJobs.length} hint={`/ ${jobs.length}`} href="/jobs" accent="sky" />
-          <StatCard label="候选人总数" value={candidates.length} href="/resumes" accent="slate" />
-          <StatCard label="已解析简历" value={parsedCandidates.length} hint={`/ ${candidates.length}`} href="/resumes" accent="emerald" />
-        </div>
-      )}
-
-      {/* 快捷操作 */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <QuickCard title="创建岗位" desc="粘贴岗位描述，提取结构化 JD 和评分 Rubric" href="/jobs" step="01" disabled={false} />
-        <QuickCard title="录入简历" desc="上传 PDF/DOCX/TXT，解析画像并建立 RAG 索引" href="/resumes" step="02" disabled={false} />
-        <QuickCard
-          title="匹配与面试"
-          desc="执行排序，生成面试问题、评价和邮件草稿"
-          href="/matching"
-          step="03"
-          disabled={parsedJobs.length === 0 || parsedCandidates.length === 0}
-          disabledHint={!parsedJobs.length ? "请先解析岗位" : !parsedCandidates.length ? "请先解析简历" : undefined}
-        />
-      </div>
-
-      {/* 流程提示 */}
-      <div className="glass-pad">
-        <p className="section-label mb-4">当前流程</p>
-        <div className="grid gap-3 md:grid-cols-5">
-          {["JD 解析", "简历画像", "RAG 证据", "匹配排序", "面试跟进"].map((step, index) => (
-            <div key={step} className="rounded-lg border border-slate-200 bg-white/70 p-3 backdrop-blur">
-              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-md bg-slate-950 text-xs font-semibold text-white">
-                {index + 1}
+      {error ? <ErrorMessage message={error} onRetry={loadData} /> : loading ?
+        <p role="status" className="py-8 text-slate-500">正在读取岗位和简历…</p> :
+        <>
+          <div className="home-overview">
+            <section className="focus-task" aria-label="下一步">
+              <div className="flex items-center justify-between gap-4">
+                <span className="flex items-center gap-2 font-medium"><Icon name={task.icon} size={18} />下一步</span>
+                {tasks.length > 1 && <div className="task-switch">
+                  <span>{index + 1} / {tasks.length}</span>
+                  <button aria-label="上一个待办" onClick={() => setCursor((index + tasks.length - 1) % tasks.length)}><Icon name="back" /></button>
+                  <button aria-label="下一个待办" onClick={() => setCursor((index + 1) % tasks.length)}><Icon name="next" /></button>
+                </div>}
               </div>
-              <div className="text-sm font-semibold text-slate-800">{step}</div>
-              <div className="mt-1 text-xs text-slate-500">{index < 4 ? "进入下一步" : "人工确认"}</div>
+              <div aria-live="polite" className="task-detail">
+                <div key={task.href} className="soft-enter">
+                  <h2>{task.title}</h2>
+                  <p title={task.desc}>{task.desc}</p>
+                  <Link href={task.href} className="btn">{task.action}<Icon name="arrow" size={16} /></Link>
+                </div>
+              </div>
+            </section>
+            <section className="surface readiness" aria-label="招聘概览">
+              <div className="flex items-center justify-between">
+                <h2>资料进度</h2>
+                <button className="icon-button" disabled={loading} onClick={() => { setCursor(0); void loadData(); }} aria-label="刷新数据" title="刷新数据"><Icon name="refresh" /></button>
+              </div>
+              {stats.map(([label, count, total, href, icon]) => {
+                const rest = total - count;
+                return <Link key={href} href={rest ? href + "?status=pending" : href} className={`ready-row ready-${icon}`}>
+                  <span className="ring-icon"><Ring value={total ? count / total * 100 : 0} size={48} /><Icon name={icon} size={19} /></span>
+                  <span className="grow"><b>{label}解析</b><small>{!total ? "暂无资料" : rest ? `${rest} ${icon === "job" ? "个" : "份"}待解析` : "全部完成"}</small></span>
+                  <span className="ready-number"><strong>{count}</strong> / {total}</span><Icon name="next" size={15} />
+                </Link>;
+              })}
+            </section>
+          </div>
+          <section className="surface job-progress">
+            <div className="surface-title">
+              <h2>岗位进度</h2>
+              <div className="segments" aria-label="按进度筛选岗位">
+                {([["all", "全部", jobs.length], ["history", "有匹配记录", records.length], ["pending", "待解析", missing]] as const).map(([key, label, count]) =>
+                  <button key={key} aria-pressed={key === filter} onClick={() => { setFilter(key); setExpanded(false); }}>{label} <span>{count}</span></button>)}
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
+            {!visible.length && <p className="py-10 text-center text-sm text-slate-500">
+              {!jobs.length ? "创建岗位后，可在这里跟进匹配进度。" : filter === "history" ? "此浏览器还没有保存的匹配记录。" : "所有岗位都已解析。"}
+            </p>}
+            {visible.slice(0, expanded ? visible.length : 6).map(job => {
+              const done = Boolean(job.has_profile || job.jd_profile);
+              const history = done && saved.has(job.job_id);
+              const href = !done ? "/jobs?status=pending" : !history && !ready ? "/resumes" : `/matching?jobId=${encodeURIComponent(job.job_id)}`;
+              const title = job.title || job.job_id;
+              return (
+                <Link key={job.job_id} href={href} className="progress-item">
+                  <div className="flex min-w-0 items-center gap-3"><JobIcon title={title} /><span className="truncate" title={title}>{title}</span></div>
+                  <span className={`state-label ${history ? "recorded" : done ? "parsed" : "unparsed"}`}>
+                    {history ? "有匹配记录" : done ? "已解析" : "待解析"}
+                  </span>
+                  <span className="progress-link">{history ? "查看任务" : !done ? "查看待解析" : ready ? "去匹配" : "准备简历"}<Icon name="next" size={15} /></span>
+                </Link>
+              );
+            })}
+            {visible.length > 6 && <button className="text-action mx-6 my-2" aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}>{expanded ? "收起" : `显示全部 ${visible.length} 个岗位`}<Icon name={expanded ? "up" : "down"} /></button>}
+          </section>
+        </>}
     </div>
-  );
-}
-
-// ---- 统计卡片 ----
-
-function StatCard({
-  label,
-  value,
-  hint,
-  href,
-  accent,
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-  href: string;
-  accent: "slate" | "sky" | "emerald";
-}) {
-  const accentClass = {
-    slate: "text-slate-950 bg-slate-100",
-    sky: "text-sky-700 bg-sky-50",
-    emerald: "text-emerald-700 bg-emerald-50",
-  }[accent];
-
-  return (
-    <Link
-      href={href}
-      className="focus-card p-4"
-    >
-      <div className={`mb-3 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${accentClass}`}>
-        {label}
-      </div>
-      <div className="text-3xl font-semibold tracking-tight text-slate-950">
-        {loadingNumber(value)}
-        {hint && <span className="ml-1 text-sm font-normal text-slate-400">{hint}</span>}
-      </div>
-    </Link>
-  );
-}
-
-function loadingNumber(value: number) {
-  return Number.isFinite(value) ? value : 0;
-}
-
-// ---- 快捷操作卡片 ----
-
-function QuickCard({
-  title,
-  desc,
-  href,
-  step,
-  disabled,
-  disabledHint,
-}: {
-  title: string;
-  desc: string;
-  href: string;
-  step: string;
-  disabled: boolean;
-  disabledHint?: string;
-}) {
-  if (disabled) {
-    return (
-      <div className="rounded-lg border border-slate-200 bg-white/45 p-5 opacity-70 backdrop-blur">
-        <div className="mb-4 text-xs font-semibold text-slate-400">{step}</div>
-        <h3 className="mb-1 font-semibold text-slate-500">{title}</h3>
-        <p className="text-sm text-slate-400">{disabledHint || desc}</p>
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className="focus-card group p-5"
-    >
-      <div className="mb-4 flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-400">{step}</span>
-        <span className="text-sm text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-sky-600">→</span>
-      </div>
-      <h3 className="mb-1 font-semibold text-slate-900">{title}</h3>
-      <p className="text-sm leading-6 text-slate-500">{desc}</p>
-    </Link>
   );
 }

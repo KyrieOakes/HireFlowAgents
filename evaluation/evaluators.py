@@ -111,19 +111,34 @@ def extract_claims(prediction: Prediction) -> list[dict]:
     return list(claims.values())
 
 
-def evidence_metrics(case: EvalCase, prediction: Prediction, reviews: list[ClaimReview]) -> tuple[dict, list[dict]]:
-    """引用归属与语义支持分开报告，复核来源显式区分 AI 与人工。"""
+def citation_checks(case: EvalCase, prediction: Prediction) -> list[dict]:
+    """逐条检查引用是否能在本人的简历里找到，保留与结论的关联供评测页对照。"""
     resumes = {candidate.candidate_id: " ".join(candidate.resume_text.split()) for candidate in case.candidates}
     citations = []
     for match in prediction.matches:
         cid = match.get("candidate_id")
         for evidence in match.get("evidence", []):
-            if not isinstance(evidence, dict):
-                citations.append(False)
-                continue
-            text = " ".join(str(evidence.get("text", "")).split())
-            source_cid = (evidence.get("metadata") or {}).get("candidate_id", cid)
-            citations.append(bool(text and cid in resumes and text in resumes[cid] and source_cid == cid))
+            # 格式损坏的引用仍计入分母，不能因为无法展示就把它排除。
+            entry = evidence if isinstance(evidence, dict) else {}
+            text = " ".join(str(entry.get("text", "")).split())
+            source_cid = (entry.get("metadata") or {}).get("candidate_id", cid)
+            claim = " ".join(str(entry.get("claim", "")).split())
+            citations.append({
+                "candidate_id": cid, "claim_id": stable_hash((cid, claim))[:20] if claim else None,
+                "text": text, "valid": bool(text and cid in resumes and text in resumes[cid] and source_cid == cid),
+            })
+    return citations
+
+
+def minimum_support(case: EvalCase) -> float:
+    """发布页和实际验收使用同一个门槛，案例可以覆盖项目的默认值。"""
+    threshold = case.acceptance.min_faithfulness
+    return threshold if threshold is not None else .95
+
+
+def evidence_metrics(case: EvalCase, prediction: Prediction, reviews: list[ClaimReview]) -> tuple[dict, list[dict]]:
+    """引用归属与语义支持分开报告，复核来源显式区分 AI 与人工。"""
+    citations = [item["valid"] for item in citation_checks(case, prediction)]
     claims = extract_claims(prediction)
     digest = prediction_hash(case, prediction)
     review_map = {(review.candidate_id, review.claim_id): review for review in reviews}
@@ -223,8 +238,7 @@ def evaluate_prediction(case: EvalCase, prediction: Prediction, aliases: dict, r
     gates.append(set(acceptance.required_candidate_ids) <= set(prediction.shortlist))
     if acceptance.min_faithfulness is not None or evidence["claim_count"]:
         value = evidence["faithfulness"]
-        minimum = acceptance.min_faithfulness if acceptance.min_faithfulness is not None else .95
-        gates.append(value >= minimum if value is not None else None)
+        gates.append(value >= minimum_support(case) if value is not None else None)
     if evidence["citation_count"]:
         gates.append(evidence["citation_source_validity"] == 1)
     gates.append(evidence["critical_unsupported"] == 0)

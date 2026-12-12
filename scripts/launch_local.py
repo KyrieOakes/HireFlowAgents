@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".hireflow-run"
 LOGS = STATE / "runtime"
 FRONTEND = "http://127.0.0.1:3000"
-BACKEND = "http://127.0.0.1:8000"
 LOGGER = logging.getLogger("hireflow.launcher")
 
 
@@ -40,7 +39,54 @@ class Launcher:
         self.children: list[subprocess.Popen] = []
         self.warnings: list[str] = []
         self.env = os.environ.copy()
+        self.api_port = 8000
+        self.qdrant_port = 6333
+        self.grpc_port = 6334
         self.compose = ["docker", "compose", "-f", str(root / "docker-compose.yml")]
+
+    @property
+    def backend(self) -> str:
+        """前端、API 探测和终端提示始终使用本轮启动的地址。"""
+        return f"http://127.0.0.1:{self.api_port}"
+
+    def configure_ports(self):
+        """补齐依赖后读取本机端口，沿用 Docker Compose 的环境变量优先级。"""
+        from dotenv import dotenv_values
+
+        config = dotenv_values(self.root / ".env")
+
+        def port(key: str, default: int) -> int:
+            """仅允许有效端口号，空值与 Compose 一样回退到默认值。"""
+            raw = self.env.get(key, config.get(key)) or str(default)
+            if not raw.isascii() or not raw.isdecimal() or len(raw) > 5 or not 1 <= int(raw) <= 65535:
+                raise LaunchError(f"{key} 应为 1 到 65535 的端口号，请检查 .env")
+            self.env[key] = str(int(raw))
+            return int(raw)
+
+        self.api_port = port("HIREFLOW_API_PORT", 8000)
+        self.qdrant_port = port("HIREFLOW_QDRANT_PORT", 6333)
+        self.grpc_port = port("HIREFLOW_QDRANT_GRPC_PORT", 6334)
+        if len({self.api_port, self.qdrant_port, self.grpc_port, 3000, 5432}) != 5:
+            raise LaunchError("端口配置冲突，请检查 .env 中的 HIREFLOW_*_PORT，避开 3000 和 5432。")
+        # 旧版 .env 可能仍写着 localhost:6333。只同步本地地址，保留显式远端配置。
+        url = self.env.get("QDRANT_URL") or config.get("QDRANT_URL") or "http://localhost:6333"
+        if urlsplit(url).hostname in {"localhost", "127.0.0.1", "::1"}:
+            self.env["QDRANT_URL"] = f"http://127.0.0.1:{self.qdrant_port}"
+
+    def qdrant_ready(self) -> bool:
+        """先验证宿主机映射属于本项目，避免将其他项目的 Qdrant 误报为已就绪。"""
+        if not self.owns_mapping("qdrant", 6333, self.qdrant_port):
+            return False
+        data = self.json_url(f"http://127.0.0.1:{self.qdrant_port}/")
+        return data.get("title") == "qdrant - vector search engine"
+
+    def owns_mapping(self, service: str, internal: int, external: int) -> bool:
+        """按 Compose 服务名查映射，兼容 IPv4、IPv6 和只绑定回环地址的情况。"""
+        try:
+            mapping = self.output([*self.compose, "port", service, str(internal)])
+        except LaunchError:
+            return False
+        return any(line.strip().endswith(f":{external}") for line in mapping.splitlines())
 
     def run(self, args: list[str], label: str, timeout: float = 180) -> str:
         """执行不包含凭据的命令，输出写日志，耗时较长时持续显示进度。"""
@@ -178,10 +224,17 @@ class Launcher:
                 raise LaunchError("请先安装Docker Desktop并完成首次初始化。")
             self.run(["open", "-a", "Docker"], "启动Docker Desktop", timeout=15)
             self.wait("Docker Engine", self.docker_ready, 180)
+        # 第二次启动可以复用本项目容器，不能误用其他项目占用的同名服务。
+        for host_port, internal, key in (
+            (self.qdrant_port, 6333, "HIREFLOW_QDRANT_PORT"),
+            (self.grpc_port, 6334, "HIREFLOW_QDRANT_GRPC_PORT"),
+        ):
+            if self.port_open(host_port) and not self.owns_mapping("qdrant", internal, host_port):
+                raise LaunchError(f"Qdrant 的 {host_port} 端口已被占用，请在 .env 修改 {key} 后重新双击。")
         self.run([*self.compose, "up", "-d", "postgres", "qdrant"], "启动PostgreSQL和Qdrant", timeout=600)
         self.wait("PostgreSQL", lambda: bool(self.output(
             [*self.compose, "exec", "-T", "postgres", "pg_isready", "-U", "hireflow", "-d", "hireflow"])), 90)
-        self.wait("Qdrant", lambda: self.json_url("http://127.0.0.1:6333/").get("title") == "qdrant - vector search engine", 90)
+        self.wait("Qdrant", self.qdrant_ready, 90)
 
     def ensure_local_model(self, model: str, base_url: str):
         """按配置加载已经下载的本地模型；不自动下载大型模型或替换模型。"""
@@ -247,19 +300,19 @@ class Launcher:
     def start_backend(self):
         """复用本项目后端，或启动Uvicorn并等待健康接口及真实数据库查询。"""
         def healthy():
-            return self.json_url(BACKEND + "/").get("api") == "HireFlow"
-        if self.port_open(8000):
+            return self.json_url(self.backend + "/").get("api") == "HireFlow"
+        if self.port_open(self.api_port):
             # 兼容手动启动的本项目API；其他占用者绝不会被杀掉或替换。
-            local = self.project_listener(8000, self.root)
-            container = bool(self.output([*self.compose, "ps", "--status", "running", "-q", "api"]).strip())
+            local = self.project_listener(self.api_port, self.root)
+            container = self.owns_mapping("api", 8000, self.api_port)
             if not (local or container) or not healthy():
-                raise LaunchError("8000端口已被其他程序占用，请关闭占用者后重新双击。")
+                raise LaunchError(f"{self.api_port}端口已被其他程序占用，请在 .env 修改 HIREFLOW_API_PORT 后重新双击。")
             LOGGER.info("✓ 复用已有HireFlow后端")
         else:
-            child = self.spawn([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"], self.root, "backend.log")
+            child = self.spawn([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(self.api_port)], self.root, "backend.log")
             self.wait("后端API", healthy, 90, child)
         # GET只读查询验证数据库可达，不运行匹配、发送邮件或改写业务数据。
-        self.json_url(BACKEND + "/jobs/")
+        self.json_url(self.backend + "/jobs/")
         LOGGER.info("✓ 后端数据库查询通过")
 
     def start_frontend(self):
@@ -272,7 +325,7 @@ class Launcher:
             self.wait("已有前端", healthy, 90)
             LOGGER.info("✓ 复用已有HireFlow前端")
         else:
-            self.env.setdefault("NEXT_PUBLIC_API_BASE_URL", BACKEND)
+            self.env["NEXT_PUBLIC_API_BASE_URL"] = self.backend
             child = self.spawn(["npm", "run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3000"], self.root / "frontend", "frontend.log")
             self.wait("前端页面", healthy, 120, child)
 
@@ -296,8 +349,8 @@ class Launcher:
         for name, probe in {
             "Docker": self.docker_ready,
             "PostgreSQL": lambda: self.output([*self.compose, "exec", "-T", "postgres", "pg_isready", "-U", "hireflow", "-d", "hireflow"]),
-            "Qdrant": lambda: self.json_url("http://127.0.0.1:6333/").get("version"),
-            "后端": lambda: self.json_url(BACKEND + "/").get("api") == "HireFlow",
+            "Qdrant": self.qdrant_ready,
+            "后端": lambda: self.json_url(self.backend + "/").get("api") == "HireFlow",
             "前端": lambda: self.json_url(FRONTEND + "/api/evaluation/dashboard").get("schema_version") == "1.1",
         }.items():
             try:
@@ -320,6 +373,11 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s", handlers=[logging.StreamHandler(sys.stdout), logging.FileHandler(LOGS / "launcher.log", encoding="utf-8")])
     launcher = Launcher()
     if args.check:
+        try:
+            launcher.configure_ports()
+        except (LaunchError, ImportError) as error:
+            LOGGER.error("端口配置读取失败：%s", error)
+            return 1
         return 0 if launcher.check() else 1
     STATE.mkdir(exist_ok=True)
     # advisory lock由操作系统随进程退出释放；不会留下阻塞下次启动的过期锁。
@@ -344,11 +402,12 @@ def main():
         try:
             LOGGER.info("番茄，正在启动HireFlow…\n日志目录：%s", LOGS)
             launcher.dependencies()
+            launcher.configure_ports()
             launcher.start_storage()
             launcher.models()
             launcher.start_backend()
             launcher.start_frontend()
-            LOGGER.info("\n%s\n项目页面：%s\n评测中心：%s/evaluation\nAPI文档：%s/docs", "服务已启动；模型尚需检查。" if launcher.warnings else "✓ HireFlow已就绪", FRONTEND, FRONTEND, BACKEND)
+            LOGGER.info("\n%s\n项目页面：%s\n评测中心：%s/evaluation\nAPI文档：%s/docs", "服务已启动；模型尚需检查。" if launcher.warnings else "✓ HireFlow已就绪", FRONTEND, FRONTEND, launcher.backend)
             if not args.no_browser:
                 subprocess.run(["open", FRONTEND], check=False)
             detached = args.detach

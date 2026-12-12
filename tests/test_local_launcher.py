@@ -77,3 +77,56 @@ def test_missing_model_never_substitutes_another_model(tmp_path, monkeypatch):
     with pytest.raises(LaunchError, match="尚未下载配置中的模型"):
         launcher.ensure_local_model("configured-model", "http://localhost:1234/v1")
     run.assert_not_called()
+
+
+def test_configured_ports_follow_every_local_service(tmp_path, monkeypatch):
+    """验证启动参数、前端 API 地址及就绪检查使用同一组本机端口。"""
+    (tmp_path / ".env").write_text(
+        "HIREFLOW_API_PORT=18000\nHIREFLOW_QDRANT_PORT=16333\n"
+        "HIREFLOW_QDRANT_GRPC_PORT=16334\nQDRANT_URL=http://localhost:6333\n"
+    )
+    launcher = Launcher(tmp_path)
+    launcher.env = {}
+    launcher.configure_ports()
+    assert launcher.env["QDRANT_URL"] == "http://127.0.0.1:16333"
+    assert launcher.grpc_port == 16334
+    monkeypatch.setattr(launcher, "port_open", lambda _: False)
+    monkeypatch.setattr(launcher, "output", lambda *_: "0.0.0.0:16333\n")
+    http = Mock(return_value={"title": "qdrant - vector search engine"})
+    monkeypatch.setattr(launcher, "json_url", http)
+    assert launcher.qdrant_ready()
+    http.assert_called_once_with("http://127.0.0.1:16333/")
+    spawn = Mock()
+    monkeypatch.setattr(launcher, "spawn", spawn)
+    monkeypatch.setattr(launcher, "wait", Mock())
+    launcher.start_backend()
+    assert spawn.call_args.args[0][-2:] == ["--port", "18000"]
+    http.assert_called_with("http://127.0.0.1:18000/jobs/")
+    launcher.start_frontend()
+    assert launcher.env["NEXT_PUBLIC_API_BASE_URL"] == "http://127.0.0.1:18000"
+
+
+def test_foreign_qdrant_is_not_accepted_or_stopped(tmp_path, monkeypatch):
+    """其他项目占用默认端口时，不能误认健康，也不对它发送任何管理命令。"""
+    launcher = Launcher(tmp_path)
+    monkeypatch.setattr(launcher, "docker_ready", lambda: True)
+    monkeypatch.setattr(launcher, "port_open", lambda port: port == 6333)
+    monkeypatch.setattr(launcher, "output", lambda *_: "127.0.0.1:16333\n")
+    run = Mock()
+    http = Mock()
+    monkeypatch.setattr(launcher, "run", run)
+    monkeypatch.setattr(launcher, "json_url", http)
+    assert not launcher.qdrant_ready()
+    with pytest.raises(LaunchError, match="6333.*HIREFLOW_QDRANT_PORT"):
+        launcher.start_storage()
+    run.assert_not_called()
+    http.assert_not_called()
+
+
+@pytest.mark.parametrize("value", ["3000", "5432", "6333", "0", "65536", "invalid"])
+def test_invalid_or_overlapping_ports_fail_early(tmp_path, value):
+    """在启动任何容器之前拦截越界、无效或内部互相冲突的端口。"""
+    launcher = Launcher(tmp_path)
+    launcher.env = {"HIREFLOW_API_PORT": value}
+    with pytest.raises(LaunchError, match="端口"):
+        launcher.configure_ports()

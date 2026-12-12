@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function StatusBadge({ level }: Props) {
-  const info = LEVEL_MAP[level] || { cls: "border-slate-200 bg-slate-50 text-slate-600", label: level };
+  const info = LEVEL_MAP[level] || { cls: "border-slate-200 bg-slate-50 text-slate-600", label: /[一-龥]/.test(level) ? level : "暂无评级" };
 
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${info.cls}`}>

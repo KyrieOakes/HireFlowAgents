@@ -17,7 +17,10 @@ import {
 } from "@/services/api";
 import LoadingButton from "@/components/LoadingButton";
 import ErrorMessage from "@/components/ErrorMessage";
+import Modal from "@/components/Modal";
+import { Avatar, Icon, ListTools, RowActions, SourceText, useLibrary } from "@/components/Workspace";
 import EmptyState from "@/components/EmptyState";
+import { errorText } from "@/utils/displayZh";
 import JsonPanel from "@/components/JsonPanel";
 import { createTaskQueue } from "@/services/taskQueue";
 
@@ -77,21 +80,11 @@ export default function ResumesPage() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const uploading = uploadItems.some((item) => ["queued", "uploading", "parsing"].includes(item.status));
   const fileRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null); // 候选人列表区域引用, 用于滚动
+  const library = useLibrary();
+  const [paste, setPaste] = useState(false);
+  const [singleCandidateName, setSingleCandidateName] = useState("");
 
   useEffect(() => { loadCandidates(); }, []);
-
-  // 打开详情弹窗时支持 Esc 关闭；滚动交给弹层遮罩自身处理，避免页面被锁死。
-  useEffect(() => {
-    if (!selected) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelected(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selected]);
 
   async function loadCandidates(options: { showPageLoading?: boolean } = {}) {
     // 只有首次进入页面才使用整页加载；解析/删除后的刷新走后台同步，避免列表被卸载。
@@ -119,6 +112,7 @@ export default function ResumesPage() {
     try {
       await uploadResume(resumeText.trim(), name.trim() || undefined, filename.trim() || undefined);
       setName(""); setFilename(""); setResumeText("");
+      library.finish();
       await loadCandidates({ showPageLoading: false });
     } catch (e: any) { setError(e.message); }
     finally { setCreating(false); }
@@ -137,6 +131,7 @@ export default function ResumesPage() {
 
   /** 移除文件时同步关闭它的上传失败提示，避免保留已经失效的重试按钮。 */
   function removeUploadItem(id: string) {
+    if (uploadItemsRef.current.find(item => item.id === id)?.status === "ready") setSingleCandidateName("");
     updateUploadItems(uploadItemsRef.current.filter((item) => item.id !== id));
     setNotices((items) => items.filter((notice) => notice.id !== `upload:${id}`));
   }
@@ -174,7 +169,7 @@ export default function ResumesPage() {
       && ["ready", "failed"].includes(item.status) && !uploadLocks.current.has(item.id)
       && (!item.candidateId || !parsingLock.current.has(item.candidateId)));
     // 批量上传分别识别姓名，只有单文件首次上传才使用可选的人工姓名。
-    const singleName = items.length === 1 ? name.trim() || undefined : undefined;
+    const singleName = items.length === 1 ? singleCandidateName.trim() || undefined : undefined;
     const tasks = items.map((item) => {
       uploadLocks.current.add(item.id);
       if (item.candidateId) {
@@ -225,7 +220,7 @@ export default function ResumesPage() {
       });
     });
     if (!tasks.length) return;
-    setName("");
+    setSingleCandidateName("");
     await Promise.all(tasks);
     await loadCandidates({ showPageLoading: false });
   }
@@ -365,20 +360,27 @@ export default function ResumesPage() {
     e.target.value = "";
   }
 
-  if (loading) {
-    return <div className="text-center text-gray-400 py-12">加载中...</div>;
-  }
+  if (loading) return <p role="status" className="py-12 text-center text-slate-500">正在加载简历…</p>;
+
+  const pending = candidates.filter(c => !c.has_profile && !c.profile).length;
+  const visible = candidates.filter(c => library.matches(Boolean(c.has_profile || c.profile), c.name, c.resume_filename, c.candidate_id, c.profile?.skills?.join(" ")));
 
   return (
-    <div className="space-y-6 soft-enter">
-      <div className="glass-pad">
-        <p className="section-label">Candidate Intake</p>
-        <h1 className="page-title mt-2">简历管理</h1>
-        <p className="page-subtitle">上传简历文件或粘贴文本，解析候选人画像并为 RAG 证据检索建立索引。</p>
+    <div className="space-y-5">
+      <div className="workspace-head">
+        <h1>简历库 <span className="ml-1 text-sm font-normal text-slate-500">{candidates.length} 位候选人</span></h1>
+        <div className="flex gap-2">
+          <button className="btn" aria-expanded={library.expanded && paste} disabled={uploading}
+            onClick={() => { library.setExpanded(!library.expanded || !paste); setPaste(true); }}>
+            {library.expanded && paste ? "收起文本" : "粘贴文本"}
+          </button>
+          <button className={library.expanded || !candidates.length ? "btn" : "btn-solid"} aria-expanded={library.expanded && !paste} disabled={uploading}
+            onClick={() => { library.setExpanded(!library.expanded || paste); setPaste(false); }}>
+            <Icon name="upload" />{library.expanded && !paste ? "收起导入" : "导入简历"}
+          </button>
+        </div>
       </div>
-
-      {error && <div className="mb-4"><ErrorMessage message={error} /></div>}
-
+      {error && <ErrorMessage message={error} />}
       {/* 提示挂到 body，避开页面动画的 transform，确保长列表下也固定在屏幕右下角。 */}
       {notices.length > 0 && typeof document !== "undefined" && createPortal(<div className="fixed bottom-4 right-4 z-[110] flex max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto">
         {notices.map((notice) => (
@@ -387,233 +389,174 @@ export default function ResumesPage() {
               <p className="break-all text-sm font-semibold text-slate-900">{notice.title}</p>
               <button aria-label="关闭提示" onClick={() => setNotices((items) => items.filter((item) => item.id !== notice.id))} className="text-slate-400 hover:text-slate-700">×</button>
             </div>
-            <p className="mt-2 break-words text-xs text-slate-600">{notice.message}</p>
+            <p className="mt-2 break-words text-xs text-slate-600">{errorText(notice.message)}</p>
             {notice.retry && <button onClick={notice.retry} className="mt-3 text-sm font-medium text-sky-700 hover:text-sky-900">{notice.retryLabel || "重试"}</button>}
           </div>
         ))}
       </div>, document.body)}
 
-      {/* ---- 录入表单 ---- */}
-      <div className="glass-pad">
-        <div className="mb-4">
-          <h2 className="text-base font-semibold text-slate-900">录入简历</h2>
-          <p className="mt-1 text-sm text-slate-500">支持批量上传 PDF、DOCX、TXT、MD，最多同时解析 3 份。</p>
-        </div>
 
-        {/* ---- PDF/DOCX 文件上传区 ---- */}
-        <div
-          className="mb-4 cursor-pointer rounded-lg border-2 border-dashed border-slate-300 bg-white/55 p-6 text-center backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-50/60"
-          onClick={() => fileRef.current?.click()}
-          onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("border-blue-500","bg-blue-50"); }}
-          onDragLeave={(e) => { e.currentTarget.classList.remove("border-blue-500","bg-blue-50"); }}
-          onDrop={(e) => {
-            e.preventDefault();
-            e.currentTarget.classList.remove("border-blue-500","bg-blue-50");
-            addUploadFiles(Array.from(e.dataTransfer.files));
-          }}
-        >
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-white/80 text-sm font-semibold text-slate-500 shadow-sm">CV</div>
-          <p className="text-sm text-slate-600">
-            <span className="font-medium text-sky-700">点击多选文件</span> 或拖拽多份简历到此处
-          </p>
-          <p className="mt-1 text-xs text-slate-400">批量导入会分别识别姓名；处理期间请保持当前页面打开。</p>
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            aria-label="选择简历文件"
-            accept=".pdf,.docx,.txt,.md"
-            onChange={handleFileRead}
-            className="hidden"
-          />
-        </div>
-
-        {/* 每份文件独立显示进度、失败原因和重试按钮。 */}
-        {uploadItems.length > 0 && (
-          <div className="mb-4 space-y-3 rounded-lg border border-sky-200 bg-sky-50/60 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p role="status" className="text-sm text-slate-700">
-                共 {uploadItems.length} 份 · 已完成 {uploadItems.filter((item) => item.status === "completed").length} 份 · 失败 {uploadItems.filter((item) => item.status === "failed").length} 份
-              </p>
-              <div className="flex gap-3">
-                <LoadingButton onClick={handleFileUpload} loading={uploading} disabled={!uploadItems.some((item) => item.status === "ready")}>
-                  批量上传并解析
-                </LoadingButton>
-                <button onClick={() => updateUploadItems(uploadItemsRef.current.filter((item) => item.status !== "completed" || !!item.warning))} className="text-xs text-slate-500 hover:text-slate-800">清除已完成</button>
-              </div>
-            </div>
-            <ul className="max-h-80 space-y-2 overflow-y-auto" aria-label="上传文件清单">
-              {uploadItems.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="break-all text-sm text-slate-700">{item.file.name} <span className="text-xs text-slate-400">({(item.file.size / 1024).toFixed(0)} KB)</span></p>
-                    <p className={`mt-1 text-xs ${item.status === "failed" ? "text-rose-600" : item.warning ? "text-amber-700" : "text-slate-500"}`}>
-                      {item.warning && item.status === "completed" ? "画像已完成，索引待重试" : UPLOAD_STATUS_LABELS[item.status]}
-                    </p>
-                    {item.error && <p className="mt-1 break-words text-xs text-rose-600">{item.error}</p>}
-                  </div>
-                  <div className="flex gap-3 text-sm">
-                    {item.status === "failed" && <button onClick={() => { void runUploadItems([item.id]); }} className="text-sky-700">重试</button>}
-                    {item.status === "completed" && item.warning && item.candidateId && <button onClick={() => { void handleReindex(item.candidateId!, item.file.name, item.id); }} className="text-amber-700">重建索引</button>}
-                    {["ready", "failed", "completed"].includes(item.status) && <button aria-label={`移除 ${item.file.name}`} onClick={() => removeUploadItem(item.id)} className="text-slate-500">移除</button>}
-                  </div>
-                </li>
-              ))}
-            </ul>
+      {/* 收起录入区仍保留文件队列和草稿。文本与单文件的可选姓名相互独立。 */}
+      {library.expanded && (paste ? (
+        <section className="surface space-y-3 p-5">
+          <h2 className="font-semibold">粘贴简历文本</h2>
+          <div className="grid gap-2 md:grid-cols-2">
+            <input aria-label="候选人姓名" placeholder="候选人姓名（可选）" value={name} onChange={e => setName(e.target.value)} className="field" />
+            <input aria-label="文件名" placeholder="文件名（可选）" value={filename} onChange={e => setFilename(e.target.value)} className="field" />
           </div>
-        )}
-
-        {/* ---- 文本粘贴区 ---- */}
-        <div className="mt-2 border-t border-slate-200 pt-4">
-          <p className="mb-2 text-xs text-slate-400">或手动粘贴简历文本:</p>
-          <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-            <input
-              type="text" placeholder="候选人姓名 (文本或单文件可选)" value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="field"
-            />
-            <input
-              type="text" placeholder="文件名 (可选)" value={filename}
-              onChange={(e) => setFilename(e.target.value)}
-              className="field"
-            />
-          </div>
-          <textarea
-            placeholder="粘贴简历纯文本..."
-            value={resumeText}
-            onChange={(e) => setResumeText(e.target.value)}
-            rows={8}
-            className="field-mono resize-y"
-          />
-          <div className="mt-3">
-            <LoadingButton onClick={handleCreate} loading={creating} disabled={!resumeText.trim()}>
-              提交文本
-            </LoadingButton>
-          </div>
-        </div>
-      </div>
-
-      {/* ---- 候选人列表 ---- */}
-      {candidates.length === 0 ? (
-        <EmptyState title="还没有候选人" description="在上方粘贴简历文本来录入第一个候选人" />
+          <textarea aria-label="简历文本" placeholder="粘贴简历纯文本…" value={resumeText}
+            onChange={e => setResumeText(e.target.value)} rows={6} className="field resize-y" />
+          <LoadingButton onClick={handleCreate} loading={creating} disabled={!resumeText.trim()}>提交文本</LoadingButton>
+        </section>
       ) : (
-        <div ref={listRef} className="grid gap-3">
-          {refreshing && (
-            <div className="rounded-lg border border-sky-100 bg-sky-50/70 px-3 py-2 text-xs text-sky-700">
-              后台同步中，当前操作不受影响...
+        <section className="surface space-y-4 p-5">
+          <h2 className="font-semibold">批量导入简历</h2>
+          <input ref={fileRef} type="file" multiple aria-label="选择简历文件" accept=".pdf,.docx,.txt,.md" onChange={handleFileRead} className="hidden" />
+          <button type="button" className="w-full rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center hover:border-sky-500"
+            onClick={() => fileRef.current?.click()}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => { e.preventDefault(); addUploadFiles(Array.from(e.dataTransfer.files)); }}>
+            <span className="inline-flex items-center gap-2 font-medium text-[#215e8c]"><Icon name="upload" />选择文件或将简历拖到这里</span>
+            <span className="mt-2 block text-sm text-slate-600">支持 PDF、DOCX、TXT、MD，最多同时解析 3 份。处理期间请保留此页面。</span>
+          </button>
+          {uploadItems.filter(item => item.status === "ready").length === 1 &&
+            <input aria-label="单文件候选人姓名" placeholder="候选人姓名（单文件可选）" value={singleCandidateName}
+              onChange={e => setSingleCandidateName(e.target.value)} className="field" />}
+          {/* 每份文件独立显示进度、失败原因和重试按钮。 */}
+          {uploadItems.length > 0 && (
+            <div className="mb-4 space-y-3 rounded-lg border border-sky-200 bg-sky-50/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p role="status" className="text-sm text-slate-700">
+                  共 {uploadItems.length} 份 · 已完成 {uploadItems.filter((item) => item.status === "completed").length} 份 · 失败 {uploadItems.filter((item) => item.status === "failed").length} 份
+                </p>
+                <div className="flex gap-3">
+                  <LoadingButton onClick={handleFileUpload} loading={uploading} disabled={!uploadItems.some((item) => item.status === "ready")}>
+                    批量上传并解析
+                  </LoadingButton>
+                  <button onClick={() => updateUploadItems(uploadItemsRef.current.filter((item) => item.status !== "completed" || !!item.warning))} className="text-xs text-slate-500 hover:text-slate-800">清除已完成</button>
+                </div>
+              </div>
+              <ul className="max-h-80 space-y-2 overflow-y-auto" aria-label="上传文件清单">
+                {uploadItems.map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-all text-sm text-slate-700">{item.file.name} <span className="text-xs text-slate-400">({(item.file.size / 1024).toFixed(0)} KB)</span></p>
+                      <p className={`mt-1 text-xs ${item.status === "failed" ? "text-rose-600" : item.warning ? "text-amber-700" : "text-slate-500"}`}>
+                        {item.warning && item.status === "completed" ? "画像已完成，索引待重试" : UPLOAD_STATUS_LABELS[item.status]}
+                      </p>
+                      {item.error && <p className="mt-1 break-words text-xs text-rose-600">{errorText(item.error)}</p>}
+                    </div>
+                    <div className="flex gap-3 text-sm">
+                      {item.status === "failed" && <button onClick={() => { void runUploadItems([item.id]); }} className="text-sky-700">重试</button>}
+                      {item.status === "completed" && item.warning && item.candidateId && <button onClick={() => { void handleReindex(item.candidateId!, item.file.name, item.id); }} className="text-amber-700">重建索引</button>}
+                      {["ready", "failed", "completed"].includes(item.status) && <button aria-label={`移除 ${item.file.name}`} onClick={() => removeUploadItem(item.id)} className="text-slate-500">移除</button>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-          {candidates.map((c) => (
-            <div key={c.candidate_id} className="focus-card flex items-center justify-between p-4">
-              <div className="min-w-0 flex-1">
-                {editingNameId === c.candidate_id ? (
-                  <div className="mb-2 flex max-w-md items-center gap-2">
-                    <input
-                      value={editingNameValue}
-                      onChange={(event) => setEditingNameValue(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") handleRename(c.candidate_id);
-                        if (event.key === "Escape") setEditingNameId(null);
-                      }}
-                      className="field"
-                      maxLength={80}
-                      autoFocus
-                      aria-label="候选人姓名"
-                    />
-                    <LoadingButton
-                      onClick={() => handleRename(c.candidate_id)}
-                      loading={!!renaming[c.candidate_id]}
-                      disabled={!editingNameValue.trim()}
-                    >
-                      保存
-                    </LoadingButton>
-                    <button
-                      onClick={() => setEditingNameId(null)}
-                      className="px-2 py-2 text-sm text-slate-500 hover:text-slate-800"
-                    >
-                      取消
-                    </button>
+        </section>
+      ))}
+
+      {!candidates.length ? !library.expanded && !error && (
+        <EmptyState title="还没有候选人" description="导入简历文件，或粘贴简历文本。"
+          action="导入简历" onAction={() => { setPaste(false); library.setExpanded(true); }} />
+      ) : (
+        <section className="surface" aria-label="候选人列表">
+          <ListTools {...library.tools} total={candidates.length} pending={pending} hint="搜索姓名、技能、文件名或编号" />
+          {refreshing && <p role="status" className="px-5 py-2 text-sm text-slate-500">正在同步简历…</p>}
+          {!visible.length && <p role="status" className="p-8 text-center text-slate-500">没有符合条件的简历</p>}
+          {visible.map(c => {
+            const parsed = Boolean(c.has_profile || c.profile);
+            const busy = Boolean(parsing[c.candidate_id]);
+            return (
+              <div key={c.candidate_id} className="resource-row">
+                <div className="flex items-center gap-3">
+                  {editingNameId !== c.candidate_id && <Avatar name={c.name || "候"} />}
+                  <div className="min-w-0 flex-1">
+                    {editingNameId === c.candidate_id ? (
+                      <div className="rename">
+                        <input
+                          value={editingNameValue}
+                          onChange={(event) => setEditingNameValue(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") handleRename(c.candidate_id);
+                            if (event.key === "Escape") setEditingNameId(null);
+                          }}
+                          className="field"
+                          maxLength={80}
+                          autoFocus
+                          aria-label="候选人姓名"
+                        />
+                        <LoadingButton
+                          onClick={() => handleRename(c.candidate_id)}
+                          loading={!!renaming[c.candidate_id]}
+                          disabled={!editingNameValue.trim()}
+                        >
+                          保存
+                        </LoadingButton>
+                        <button
+                          onClick={() => setEditingNameId(null)}
+                          className="px-2 py-2 text-sm text-slate-500 hover:text-slate-800"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="text-left font-semibold hover:underline" onClick={() => handleView(c.candidate_id)}>
+                        {c.name || c.candidate_id || "未命名"}
+                      </button>
+                    )}
+                    {c.resume_filename && <p className="mt-0.5 truncate text-[13px] text-slate-500" title={c.resume_filename}>{c.resume_filename}</p>}
+                    {!!c.profile?.skills?.length && (
+                      <p className="mt-1 truncate text-[13px] text-slate-600 lg:hidden">{c.profile.skills.slice(0, 4).join(" · ")}</p>
+                    )}
                   </div>
-                ) : (
-                  <span className="font-semibold text-slate-900">
-                    {c.name || c.candidate_id || "未命名"}
-                  </span>
-                )}
-                <span className="ml-2 text-xs text-slate-400">{c.candidate_id}</span>
-                {c.resume_filename && <span className="ml-2 text-xs text-slate-400">{c.resume_filename}</span>}
-                {(c.has_profile || c.profile) && (
-                  <span className="chip-green ml-2">已解析</span>
-                )}
-                {c.profile && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {c.profile.skills?.slice(0, 5).map((s) => (
-                      <span key={s} className="chip">{s}</span>
-                    ))}
-                  </div>
-                )}
+                  {!!c.profile?.skills?.length && (
+                    <div className="hidden w-[48%] flex-wrap gap-1.5 lg:flex">
+                      {c.profile.skills.slice(0, 4).map((skill, i) => <span key={i} className="chip max-w-full break-all">{skill}</span>)}
+                    </div>
+                  )}
+                </div>
+                <span className={`state-label ${parsed ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+                  {busy ? "处理中" : parsed ? "已解析" : "待解析"}
+                </span>
+                <div className="resource-actions">
+                  {!parsed && <button className="text-action" disabled={busy} onClick={() => handleParse(c.candidate_id)}>{busy ? "解析中…" : "解析简历"}</button>}
+                  <button className="text-action secondary-detail" onClick={() => handleView(c.candidate_id)}>详情</button>
+                  <RowActions label={c.name || c.candidate_id}>
+                    <button onClick={() => beginRename(c)}>修改姓名</button>
+                    <button disabled={busy} className="text-rose-700" onClick={() => handleDelete(c.candidate_id, c.name)}>删除</button>
+                  </RowActions>
+                </div>
               </div>
-              <div className="flex gap-2 flex-shrink-0 ml-4">
-                <LoadingButton onClick={() => beginRename(c)} loading={false} variant="secondary">
-                  修改姓名
-                </LoadingButton>
-                {!(c.has_profile || c.profile) && (
-                  <LoadingButton onClick={() => handleParse(c.candidate_id)} loading={!!parsing[c.candidate_id]} variant="secondary">
-                    解析
-                  </LoadingButton>
-                )}
-                <LoadingButton onClick={() => handleView(c.candidate_id)} loading={false} variant="secondary">
-                  详情
-                </LoadingButton>
-                <LoadingButton onClick={() => handleDelete(c.candidate_id, c.name)} loading={false} disabled={!!parsing[c.candidate_id]} variant="danger">
-                  删除
-                </LoadingButton>
-              </div>
-            </div>
-          ))}
-        </div>
+            );
+          })}
+        </section>
       )}
 
-      {/* ---- 候选人详情弹层 ---- */}
-      {selected && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/35 px-4 py-20 backdrop-blur-sm sm:py-24" onClick={() => setSelected(null)}>
-          <div className="glass-panel soft-pop mx-auto w-full max-w-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur">
-              <h3 className="font-semibold text-slate-900">{selected.name || "候选人详情"}</h3>
-              <button onClick={() => setSelected(null)} className="text-lg text-slate-400 transition hover:text-slate-700">×</button>
+      <Modal open={!!selected} title={selected?.name || "候选人详情"} onClose={() => setSelected(null)}>
+        {selected && <div className="space-y-5 break-words p-5 text-sm leading-6">
+          <p className="text-xs text-slate-500">候选人编号 {selected.candidate_id}</p>
+          {selected.profile && <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Info label="姓名" value={selected.profile.name} />
+              <Info label="邮箱" value={selected.profile.email} />
+              <Info label="经验年限" value={selected.profile.estimated_years_of_experience?.toString()} />
+              <Info label="教育" value={selected.profile.education?.map(ed => [ed.school, ed.degree].join(" ")).join("、")} />
             </div>
-            <div className="p-4 space-y-4">
-              {/* 基本信息 */}
-              {selected.profile && (
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <Info label="姓名" value={selected.profile.name} />
-                  <Info label="邮箱" value={selected.profile.email} />
-                  <Info label="经验年限" value={selected.profile.estimated_years_of_experience?.toString()} />
-                  <Info label="教育" value={`${selected.profile.education?.length || 0} 条`} />
-                </div>
-              )}
-              {/* 完整的 Profile JSON */}
-              <JsonPanel title="结构化画像 (CandidateProfile)" data={selected.profile || null} />
-              {/* 原始文本 */}
-              {selected.resume_text && (
-                <div className="rounded-lg border border-slate-200 bg-white/70 p-3">
-                  <div className="mb-1 text-xs text-slate-400">原始简历文本</div>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{selected.resume_text}</pre>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+            <div className="flex flex-wrap gap-2">{selected.profile.skills?.map((skill, i) => <span key={i} className="chip-blue">{skill}</span>)}</div>
+          </>}
+          {selected.resume_text && <SourceText title="简历原文" text={selected.resume_text} />}
+          <JsonPanel title="查看结构化画像" defaultOpen={false} data={selected.profile || null} />
+        </div>}
+      </Modal>
     </div>
   );
 }
 
+/** 略过简历中缺失的字段。 */
 function Info({ label, value }: { label: string; value?: string }) {
-  if (!value) return null;
-  return (
-    <div>
-      <span className="text-slate-400">{label}:</span>{" "}
-      <span className="text-slate-700">{value}</span>
-    </div>
-  );
+  return value ? <div><span className="mr-2 text-slate-500">{label}</span>{value}</div> : null;
 }

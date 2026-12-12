@@ -18,8 +18,8 @@ services:
     build: .
     container_name: hireflow-api
     ports:
-      # 将容器的 8000 端口映射到宿主机的 8000 端口
-      - "8000:8000"
+      # 仅调整宿主机端口，Docker 网络内部地址保持不变。
+      - "${HIREFLOW_API_PORT:-8000}:8000"
     environment:
       # LLM 配置 (通过环境变量覆盖 .env 中的默认值)
       - LLM_MODE=${LLM_MODE:-local}
@@ -74,9 +74,9 @@ services:
     container_name: hireflow-qdrant
     ports:
       # REST API 端口 (客户端连接用)
-      - "6333:6333"
+      - "127.0.0.1:${HIREFLOW_QDRANT_PORT:-6333}:6333"
       # gRPC 端口 (高性能通信，可选)
-      - "6334:6334"
+      - "127.0.0.1:${HIREFLOW_QDRANT_GRPC_PORT:-6334}:6334"
     volumes:
       # 向量数据持久化
       - qdrant_data:/qdrant/storage

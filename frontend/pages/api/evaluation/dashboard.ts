@@ -3,6 +3,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readFile } from "fs/promises";
 import path from "path";
+import { validDashboard } from "@/utils/evaluation";
 import type { EvaluationDashboard } from "@/types/evaluation";
 
 /** 只允许读取固定发布文件；不接受用户传入的任意文件路径。 */
@@ -16,9 +17,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       || path.resolve(process.cwd(), "..", "evaluation", "published", "dashboard.json");
     const data = JSON.parse(await readFile(filename, "utf8")) as EvaluationDashboard;
     // 防止损坏快照被渲染为貌似成功的0或100%，不回退到硬编码示例。
-    if (data.schema_version !== "1.1" || data.scope?.dataset_kind !== "synthetic"
-      || data.scope.reviewer_type !== "ai" || data.reviews?.length !== data.review?.total
-      || data.review.total !== data.review.supported + data.review.unsupported + data.review.not_applicable) {
+    if (!validDashboard(data)) {
       throw new Error("invalid published snapshot");
     }
     res.setHeader("Cache-Control", "no-store");

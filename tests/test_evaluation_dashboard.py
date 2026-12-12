@@ -108,3 +108,52 @@ def test_publish_rejects_unreviewed_or_human_mislabel(tmp_path, sources):
     path.write_text(json.dumps(payload))
     with pytest.raises(ValueError, match="AI复核来源"):
         build_snapshot(ROOT, path, references)
+
+
+def test_snapshot_explains_citations_without_inventing_a_new_score(sources):
+    """引用可定位与语义可信可以同时一真一假，展示页也保留这条反例。"""
+    root, references = sources
+    snapshot = build_snapshot(ROOT, root / "reviewed.json", references)
+    review = snapshot["review"]
+    assert review["quality_pass"] is False and review["minimum_support"] == .95
+    assert review["minimum_precision"] == .8
+    assert len(review["citations"]) == 18
+    assert sum(item["valid"] for item in review["citations"]) == 9
+    claims = {item["claim_id"]: item for item in snapshot["reviews"]}
+    example = next(item for item in review["citations"] if item["candidate_id"] == "S4-03" and item["valid"])
+    assert example["text"] == "技能: Excel"
+    assert claims[example["claim_id"]]["verdict"] == "unsupported"
+    sample = snapshot["comparison"]["score_example"]
+    assert sum(row["points"] for row in sample["dimensions"]) == sample["positive"]
+    assert sum(row["maximum"] for row in sample["dimensions"]) == sample["maximum"]
+    assert {key: value for key, value in sample.items() if key != "dimensions"} == {
+        "candidate_id": "S4-01", "positive": 79, "maximum": 90, "penalty": -2, "total": 85.8,
+    }
+    assert snapshot["comparison"]["after"]["ranking"]["shortlist_count"] == 2
+
+
+@pytest.mark.parametrize("tamper", ["citation", "quality", "after", "ranking", "score_issues", "queue"])
+def test_rejects_inconsistent_dashboard_details(tmp_path, sources, tamper):
+    """汇总、评分对照、逐条证据任一项与来源不符时禁止发布。"""
+    root, references = sources
+    kind = {"after": "after", "ranking": "baseline", "score_issues": "before"}.get(tamper, "reviewed")
+    payload = read_report(root / f"{kind}.json")
+    item = payload["cases"][0]
+    if tamper == "citation":
+        item["evidence"]["citation_source_validity"] = 1
+    elif tamper == "quality":
+        item["quality_pass"] = True
+    elif tamper == "after":
+        item["prediction"]["matches"][0]["total_score"] = 100
+    elif tamper == "ranking":
+        item["ranking"]["prescreen_recall"] = 0
+    elif tamper == "score_issues":
+        item["contract_issues"].clear()
+    else:
+        payload["claim_review_queue"][1] = payload["claim_review_queue"][0]
+    path = tmp_path / "tampered.json"
+    path.write_text(json.dumps(payload))
+    if kind != "reviewed":
+        references[kind] = path
+    with pytest.raises(ValueError, match="不一致"):
+        build_snapshot(ROOT, path if kind == "reviewed" else root / "reviewed.json", references)

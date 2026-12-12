@@ -46,6 +46,21 @@ HireFlow 模拟完整招聘流程：JD 分析 → 简历解析 → LangGraph 粗
 首次使用需要本机已安装Docker Desktop、Conda、Node.js及本地模式所需的LM Studio；
 已有`.env`配置不会被覆盖，云端凭据仍使用自己的配置。
 保持启动窗口开启；关闭窗口或按Ctrl+C只会停止该窗口本次新启动的前后端。
+只关浏览器不会停止服务。PostgreSQL、Qdrant 和 LM Studio 会保留运行，已复用的进程也不会被启动窗口关闭。
+使用 `./启动HireFlow.command --check` 可检查当前服务。`--detach` 会让新启动的前后端也留在后台。
+
+如果其他项目正在使用 8000、6333 或 6334，可在根目录 `.env` 中设置独立端口。
+下例保留页面地址 `http://127.0.0.1:3000`，只改变本机的后端和向量库端口。
+
+```dotenv
+HIREFLOW_API_PORT=18000
+HIREFLOW_QDRANT_PORT=16333
+HIREFLOW_QDRANT_GRPC_PORT=16334
+QDRANT_URL=http://127.0.0.1:${HIREFLOW_QDRANT_PORT}
+```
+
+修改后重新双击启动。启动器会把新的 API 地址传给前端，Docker 内部端口和数据卷不变。
+手动启动时，给 uvicorn 加上 `--port 18000`，并在前端目录使用 `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:18000 npm run dev`。
 运行输出存于被Git忽略的`.hireflow-run/runtime/`，不会创建开发日志文档。
 
 
@@ -104,11 +119,15 @@ python evaluation/run_rag_eval.py --target replay --predictions <报告目录>/p
 
 ### 6.1 可视化评测中心
 
-启动前端后，点击导航“评测”或访问 `http://localhost:3000/evaluation`。
-页面包含结果总览、57条证据核验和48对合成资料浏览，支持筛选、原文追溯和导出。
-只看评测页无需启动业务API、数据库或模型服务；使用已版本化的合成实验快照。
-核验由Codex当前会话完成，来源保存在记录和方法说明中，未经过独立招聘专家验证。
-完整结果与展示顺序见 [logs/证据核验结果.md](logs/证据核验结果.md)。
+在 `frontend` 目录执行 `npm run dev`，点击「评测中心」或访问 `http://localhost:3000/evaluation`。
+页面读取仓库内的合成实验快照，无需启动业务 API、数据库或模型服务。
+
+- **核对第 27 条原文**。简历只写了 Excel，模型却说候选人不会 Python。这条引用确实存在，但结论缺少依据。
+- **查看算式**。同一组 6 份合成简历，修复前总分计算异常 6 份，修复后 0 份。可展开查看分项和风险扣分。
+- **点击「同义表达」**。关键词初筛漏掉了 3 位预设合格者，可以直接对比岗位要求和简历。
+- **方法与来源**。关键词实验覆盖 4 个场景、48 对资料。Codex 只复核了上述 6 人修复后的 57 条输出，25 条有依据。18 条引用中有 9 条能在本人简历里定位。这些数字没有经过独立招聘专家验证。
+
+「证据核验」支持搜索编号、筛选并导出 JSONL。实验背景见 [证据核验结果](logs/证据核验结果.md)。
 
 ```bash
 # 从保留的合成实验来源重建展示快照，不重调模型
@@ -122,6 +141,7 @@ python -m evaluation.publish_dashboard \
 ```bash
 pytest tests/                               # 以实际输出为准
 pytest tests/ -v                            # 详细
+cd frontend && node --test tests/*.mjs       # 需使用支持直接加载 TypeScript 的 Node.js
 ```
 
 ## 系统 Agent

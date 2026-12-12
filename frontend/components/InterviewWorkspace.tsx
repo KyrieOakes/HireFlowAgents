@@ -3,6 +3,8 @@
 // 负责加载并隔离一个 jobId + candidateId 下的面试题、评价和邮件草稿。
 // ================================================================
 
+import { Avatar, Icon, Ring } from "@/components/Workspace";
+import { interviewRecommendation } from "@/utils/displayZh";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -28,7 +30,7 @@ import {
 import ErrorMessage from "@/components/ErrorMessage";
 import LoadingButton from "@/components/LoadingButton";
 import Modal from "@/components/Modal";
-import ScoreBar from "@/components/ScoreBar";
+import { MatchDetailContent } from "@/components/ScoreBar";
 import StatusBadge from "@/components/StatusBadge";
 
 
@@ -62,6 +64,7 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
   const [pageLoading, setPageLoading] = useState(true);
   const [stageLoading, setStageLoading] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
   // React state 更新不是同步锁，因此额外用 Set 防止用户快速双击造成重复的大模型调用。
   const actionLocksRef = useRef<Set<string>>(new Set());
@@ -82,6 +85,7 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
       setDrafts([]);
       setFeedback("");
       setScoreModalOpen(false);
+      setStep(0);
 
       try {
         // 基础信息、匹配详情、历史问题和邮件互不依赖，可以并发读取以缩短等待时间。
@@ -198,83 +202,54 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
   }
 
   return (
-    <div className="space-y-6 soft-enter">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={returnHref}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-slate-950"
-        >
-          <span aria-hidden="true">←</span>
-          返回面试名单
-        </Link>
-        <span className="text-xs text-slate-400">面试内容按岗位和候选人独立保存</span>
-      </div>
-
+    <div className="interview-desk">
+      <Link href={returnHref} className="text-action"><Icon name="back" size={16} />返回面试名单</Link>
       {error && <ErrorMessage message={error} />}
-
-      {/* 候选人摘要固定处于工作台顶部，让后续每一步都有明确上下文。 */}
-      <section className="glass-pad">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
+      <section className="interview-identity">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar name={candidate?.name || candidateId} />
           <div className="min-w-0">
-            <p className="section-label">Interview Workspace</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="page-title">{candidate?.name || candidateId}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1>{candidate?.name || candidateId}</h1>
               {detail && <StatusBadge level={detail.recommendation} />}
             </div>
-            <p className="mt-2 text-sm text-slate-500">
-              岗位：{job?.title || jobId}
-              <span className="mx-2 text-slate-300">·</span>
-              候选人 ID：{candidateId}
-            </p>
-            {candidate?.profile?.skills && candidate.profile.skills.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {candidate.profile.skills.slice(0, 8).map((skill) => (
-                  <span key={skill} className="chip-blue">{skill}</span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-4 rounded-lg border border-slate-200 bg-white/70 px-4 py-3">
-            <div>
-              <p className="text-xs text-slate-400">匹配总分</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-950">
-                {detail?.total_score ?? "--"}
-                <span className="text-sm font-normal text-slate-400">/100</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setScoreModalOpen(true)}
-              disabled={!detail}
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-sky-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              查看详细评分
-            </button>
+            <p className="mt-1 text-sm text-slate-600">{job?.title || jobId} · 编号 {candidateId}</p>
           </div>
         </div>
-
-        {detail && (
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <SummaryList title="匹配优势" items={detail.strengths} tone="positive" />
-            <SummaryList title="面试关注风险" items={detail.risks} tone="negative" />
-          </div>
-        )}
+        {detail && <button className="btn" onClick={() => setScoreModalOpen(true)}>
+          <Ring value={detail.total_score} size={24} />匹配 {detail.total_score} 分 · 查看详细评分<Icon name="next" size={14} />
+        </button>}
       </section>
+      {(detail || !!candidate?.profile?.skills?.length) && <details className="interview-notes surface">
+        <summary>
+          <strong>面试参考</strong>
+          <span className="truncate">{detail?.risks?.length ? `待核实 ${detail.risks.length} 项 · ${detail.risks[0]}` : "查看技能和匹配优势"}</span>
+          <Icon name="down" />
+        </summary>
+        <div className="space-y-4 p-5 pt-0">
+          {!!candidate?.profile?.skills?.length && <div className="flex flex-wrap gap-2">
+            {candidate.profile.skills.map((skill, i) => <span key={i} className="chip">{skill}</span>)}
+          </div>}
+          {detail && <div className="grid gap-4 md:grid-cols-2">
+            <SummaryList title="匹配优势" items={detail.strengths} tone="positive" />
+            <SummaryList title="待核实" items={detail.risks} tone="negative" />
+          </div>}
+        </div>
+      </details>}
 
-      {/* 步骤条只表达业务顺序，不强制 HR 完成前一步才能查看后一步。 */}
-      <ol className="grid gap-3 sm:grid-cols-3">
-        <WorkspaceStep number="1" title="准备面试题" description="技术、项目与风险验证" active />
-        <WorkspaceStep number="2" title="记录并评价" description="人工反馈 + Agent 评价" active={Boolean(evaluation)} />
-        <WorkspaceStep number="3" title="邮件跟进" description="生成草稿并人工批准" active={drafts.length > 0} />
-      </ol>
-
-      <section id="interview-questions" className="glass-pad scroll-mt-24">
+      {/* 仅改变可见步骤，不卸载输入框。切回面试记录时保留未提交的文字。 */}
+      <div className="interview-steps" role="group" aria-label="面试步骤">
+        {["准备面试题", "记录与评价", "邮件跟进"].map((label, index) => (
+          <button key={label} aria-pressed={step === index} onClick={() => setStep(index)}>
+            <span>{index + 1}</span>{label}
+          </button>
+        ))}
+      </div>
+      <section hidden={step !== 0} id="interview-questions" className="surface interview-section">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="section-label">Step 1</p>
             <h2 className="mt-2 text-lg font-semibold text-slate-950">面试问题</h2>
-            <p className="mt-1 text-sm text-slate-500">Interview Agent 会结合岗位要求、匹配优势和风险点生成针对性问题。</p>
+            {!!questions.length && <p className="mt-1 text-sm text-slate-500">共 {questions.length} 题，展开可查看考察目的。</p>}
           </div>
           <LoadingButton
             onClick={handleGenerateQuestions}
@@ -286,20 +261,20 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
         </div>
 
         {questions.length > 0 ? (
-          <div className="mt-5 grid gap-3 lg:grid-cols-2">
+          <div className="question-stack">
             {questions.map((question, index) => (
-              <article key={question.question_id || question.question} className="rounded-lg border border-slate-200 bg-white/80 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="chip-blue">{questionTypeLabel(question.question_type)}</span>
-                  <span className="text-xs font-medium text-slate-400">Q{index + 1}</span>
-                </div>
-                <p className="mt-3 text-sm font-semibold leading-6 text-slate-900">{question.question}</p>
-                <div className="mt-3 rounded-md bg-slate-50 p-3">
-                  <p className="text-xs font-semibold text-slate-500">考察目的</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{question.purpose}</p>
-                </div>
-              </article>
+              <details key={question.question_id || index}>
+                <summary>
+                  <span className="question-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="question-type">{questionTypeLabel(question.question_type)}</span>
+                  <strong>{question.question}</strong><Icon name="down" />
+                </summary>
+                <p><b>考察目的</b>{question.purpose || "暂无说明"}</p>
+              </details>
             ))}
+            <div className="flex justify-end pt-5">
+              <button className="btn-solid" onClick={() => setStep(1)}>记录面试反馈<Icon name="arrow" /></button>
+            </div>
           </div>
         ) : (
           <WorkspaceEmpty
@@ -309,11 +284,10 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
         )}
       </section>
 
-      <section id="interview-evaluation" className="glass-pad scroll-mt-24">
+      <section hidden={step !== 1} id="interview-evaluation" className="surface interview-section">
         <div>
-          <p className="section-label">Step 2</p>
           <h2 className="mt-2 text-lg font-semibold text-slate-950">面试记录与评价</h2>
-          <p className="mt-1 text-sm text-slate-500">由面试官提供真实记录，Evaluation Agent 只负责整理和辅助判断。</p>
+          <p className="mt-1 text-sm text-slate-500">填写实际面试记录，生成的评价供面试官复核。</p>
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
@@ -327,8 +301,8 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
               className="field mt-2 resize-y"
               placeholder="填写技术回答、项目追问、沟通表现，以及风险点是否得到澄清..."
             />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-xs text-slate-400">评价结果仍需 HR 人工审核，不会自动做录用决定。</span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[13px] text-slate-600">评价结果需由招聘人员审核，系统不会自动做出录用决定。</span>
               <LoadingButton
                 onClick={handleSubmitEvaluation}
                 loading={Boolean(stageLoading.evaluation)}
@@ -343,8 +317,8 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
             <div className="rounded-lg border border-slate-200 bg-white/80 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs text-slate-400">Agent 建议</p>
-                  <p className="mt-1 font-semibold text-slate-950">{evaluation.recommendation}</p>
+                  <p className="text-[13px] text-slate-600">辅助建议</p>
+                  <p className="mt-1 font-semibold text-slate-950">{interviewRecommendation(evaluation.recommendation)}</p>
                 </div>
                 {evaluation.requires_human_review && <span className="chip">需人工审核</span>}
               </div>
@@ -357,27 +331,27 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
               {evaluation.concerns?.length > 0 && (
                 <div className="mt-4 rounded-md bg-rose-50 p-3">
                   <p className="text-xs font-semibold text-rose-700">仍需关注</p>
-                  <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
+                  <ul className="mt-2 space-y-1 text-sm leading-6 text-slate-700">
                     {evaluation.concerns.map((concern) => <li key={concern}>• {concern}</li>)}
                   </ul>
                 </div>
               )}
             </div>
           ) : (
-            <WorkspaceEmpty title="尚未生成评价" description="填写左侧面试反馈后，再交给 Agent 生成结构化评价。" compact />
+            <WorkspaceEmpty title="尚未生成评价" description="填写面试反馈后即可生成评价。" compact />
           )}
         </div>
       </section>
 
-      <section id="email-follow-up" className="glass-pad scroll-mt-24">
+      <section hidden={step !== 2} id="email-follow-up" className="surface interview-section">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="section-label">Step 3</p>
-            <h2 className="mt-2 text-lg font-semibold text-slate-950">HR 邮件跟进</h2>
-            <p className="mt-1 text-sm text-slate-500">系统只生成草稿；批准草稿也不会自动发送邮件。</p>
+            <h2 className="mt-2 text-lg font-semibold text-slate-950">邮件跟进</h2>
+            <p className="mt-1 text-sm text-slate-500">批准草稿后，邮件仍需人工发送。</p>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
             <select
+              aria-label="邮件类型"
               value={emailType}
               onChange={(event) => setEmailType(event.target.value as EmailType)}
               className="field min-w-40"
@@ -399,7 +373,7 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
               <article key={draft.email_id} className="rounded-lg border border-slate-200 bg-white/80 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-slate-400">邮件主题</p>
+                    <p className="text-[13px] text-slate-600">邮件主题</p>
                     <h3 className="mt-1 text-sm font-semibold text-slate-950">{draft.subject}</h3>
                   </div>
                   <span className={draft.status === "approved" ? "chip-green" : "chip"}>
@@ -424,7 +398,7 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
             ))}
           </div>
         ) : (
-          <WorkspaceEmpty title="还没有邮件草稿" description="选择邮件类型后生成草稿，再由 HR 审核内容。" />
+          <WorkspaceEmpty title="还没有邮件草稿" description="选择邮件类型后生成草稿，再由招聘人员审核内容。" />
         )}
       </section>
 
@@ -458,41 +432,13 @@ function SummaryList({
     <div className={`rounded-lg border p-4 ${toneClass}`}>
       <p className="text-xs font-semibold">{title}</p>
       {items?.length > 0 ? (
-        <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
-          {items.slice(0, 3).map((item) => <li key={item}>• {item}</li>)}
+        <ul className="mt-2 space-y-1 text-sm leading-6 text-slate-700">
+          {items.map((item) => <li key={item}>• {item}</li>)}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-slate-400">暂无</p>
+        <p className="mt-2 text-[13px] text-slate-600">暂无</p>
       )}
     </div>
-  );
-}
-
-
-/** 三步业务流程的轻量步骤提示。 */
-function WorkspaceStep({
-  number,
-  title,
-  description,
-  active,
-}: {
-  number: string;
-  title: string;
-  description: string;
-  active: boolean;
-}) {
-  return (
-    <li className={`rounded-lg border p-4 ${active ? "border-sky-200 bg-white" : "border-slate-200 bg-white/60"}`}>
-      <div className="flex items-center gap-3">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-md text-sm font-semibold ${active ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-400"}`}>
-          {number}
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-slate-900">{title}</p>
-          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
-        </div>
-      </div>
-    </li>
   );
 }
 
@@ -527,51 +473,6 @@ function EvaluationScore({ label, score }: { label: string; score?: number }) {
 }
 
 
-/** 复用名单页的详细评分信息结构，但弹窗属于当前候选人工作台。 */
-function MatchDetailContent({ detail }: { detail: MatchDetail }) {
-  return (
-    <div className="space-y-5 p-5">
-      <div className="flex items-center gap-3">
-        <span className="text-3xl font-semibold tracking-tight text-slate-950">{detail.total_score}</span>
-        <span className="text-sm text-slate-400">/ 100</span>
-        <StatusBadge level={detail.recommendation} />
-      </div>
-
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">维度得分</h3>
-        <div className="space-y-2">
-          {detail.dimension_scores && Object.entries(detail.dimension_scores).map(([key, value]) => (
-            <ScoreBar key={key} label={dimensionLabel(key)} score={value} maxScore={30} />
-          ))}
-        </div>
-      </div>
-
-      {detail.evidence?.length > 0 && (
-        <div>
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">支撑证据</h3>
-          <div className="space-y-2">
-            {detail.evidence.map((evidence, index) => (
-              <div key={`${evidence.text}-${index}`} className="rounded-md bg-slate-50 p-3 text-xs">
-                <p className="font-semibold text-slate-700">{evidence.claim || `证据 ${index + 1}`}</p>
-                <p className="mt-1 leading-5 text-slate-600">{evidence.text}</p>
-                <p className="mt-1 text-slate-400">来源：{evidence.source || evidence.metadata?.source || "简历片段"}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {detail.summary && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-700">匹配总结</h3>
-          <p className="text-sm leading-6 text-slate-600">{detail.summary}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-
 /** 把后端稳定的面试问题类型转换为中文标签。 */
 function questionTypeLabel(type: string): string {
   const labels: Record<string, string> = {
@@ -580,20 +481,5 @@ function questionTypeLabel(type: string): string {
     behavioral: "行为",
     risk_verification: "风险验证",
   };
-  return labels[type] || type;
-}
-
-
-/** 把评分字段转换为页面展示名称。 */
-function dimensionLabel(key: string): string {
-  const labels: Record<string, string> = {
-    technical_skills: "技术技能",
-    project_relevance: "项目相关性",
-    experience: "工作经验",
-    education: "教育背景",
-    domain_relevance: "领域相关性",
-    communication: "沟通表达",
-    risk_penalty: "风险扣分",
-  };
-  return labels[key] || key;
+  return labels[type] || (/[一-龥]/.test(type) ? type : "其他问题");
 }

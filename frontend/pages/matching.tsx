@@ -10,7 +10,7 @@ import type {
   EvidenceAgentRun,
   EvidenceIntervention,
   Job,
-  MatchDetail,
+  MatchResult,
   RankedCandidate,
   WorkflowProgressEvent,
   WorkflowResponse,
@@ -23,15 +23,16 @@ import {
   streamMatchingWorkflow,
   resumeMatchingWorkflow,
   getMatchingWorkflowState,
-  getMatchDetail,
 } from "@/services/api";
 import LoadingButton from "@/components/LoadingButton";
 import ErrorMessage from "@/components/ErrorMessage";
 import EmptyState from "@/components/EmptyState";
-import StatusBadge from "@/components/StatusBadge";
-import ScoreBar from "@/components/ScoreBar";
+import Link from "next/link";
+import { Icon, JobIcon } from "@/components/Workspace";
+import MatchResults from "@/components/MatchResults";
+import { progressText } from "@/utils/displayZh";
 import AgentTracePanel from "@/components/AgentTracePanel";
-import Modal from "@/components/Modal";
+import traceStyles from "@/styles/trace.module.css";
 
 
 // 后端 phase 使用稳定英文值，页面集中映射为用户能直接理解的中文阶段名。
@@ -39,9 +40,9 @@ const PROGRESS_PHASE_LABELS: Record<string, string> = {
   loading: "读取数据",
   prescreening: "关键词粗排",
   indexing: "证据索引检查",
-  evidence: "Evidence Agent",
-  matching: "Match Agent",
-  ranking: "Ranking Agent",
+  evidence: "核对简历证据",
+  matching: "评估匹配度",
+  ranking: "生成排名",
 };
 
 export default function MatchingPage() {
@@ -54,11 +55,9 @@ export default function MatchingPage() {
   const [limit, setLimit] = useState<number>(5);  // 匹配人数限制, 默认Top5
   const [matching, setMatching] = useState(false);
   const matchLock = useRef(false);        // 匹配防抖锁
-  const detailLock = useRef<Set<string>>(new Set()); // 详情防抖锁
   const [ranked, setRanked] = useState<RankedCandidate[]>([]);
-  const [detail, setDetail] = useState<MatchDetail | null>(null);
-  const [detailId, setDetailId] = useState<string>("");
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [results, setResults] = useState<MatchResult[]>([]);
+  const [adjusting, setAdjusting] = useState(false);
   const [elapsed, setElapsed] = useState(0);  // 匹配耗时计时器
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   // 切换岗位或组件卸载时关闭旧 SSE，避免不同任务的事件写进同一个页面。
@@ -76,7 +75,9 @@ export default function MatchingPage() {
   const [reviewCandidateIds, setReviewCandidateIds] = useState<string[]>([]);
   const [defaultShortlistIds, setDefaultShortlistIds] = useState<string[]>([]);
   // 三个数字分别展示粗排召回、LLM 精排和最终返回人数，方便验证两阶段排序真实发生。
-  const [pipelineStats, setPipelineStats] = useState({ prescreened: 0, llmScored: 0, returned: 0 });
+  const [pipelineStats, setPipelineStats] = useState<Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned">>({});
+  // 这个编号只决定查看对象，修改勾选仍由 reviewCandidateIds 单独处理。
+  const [focusId, setFocusId] = useState("");
   // 选择岗位后只提示存在旧任务，由用户明确决定恢复还是开始新匹配。
   const [savedWorkflowThreadId, setSavedWorkflowThreadId] = useState("");
   const [workflowProgress, setWorkflowProgress] = useState<WorkflowProgressEvent | null>(null);
@@ -108,6 +109,15 @@ export default function MatchingPage() {
       }
     })();
   }, []);
+
+  // 来自岗位页的深链接只预选岗位，仍由用户决定恢复上次任务还是重新开始。
+  const requestedJob = router.query.jobId;
+  useEffect(() => {
+    if (router.isReady && !returnJobId && typeof requestedJob === "string" &&
+        jobs.some(job => job.job_id === requestedJob && (job.has_profile || job.jd_profile))) {
+      setSelectedJobId(requestedJob);
+    }
+  }, [router.isReady, requestedJob, returnJobId, jobs]);
 
   // 用户点击工作台里的“返回面试名单”时，自动选回原岗位。
   // 这个行为依赖显式 URL 参数，不影响用户从导航栏新进入页面时的空白状态。
@@ -152,6 +162,8 @@ export default function MatchingPage() {
   /** 清空某个岗位之前显示的排名和 Agent 轨迹。 */
   function resetWorkflowDisplay() {
     setRanked([]);
+    setResults([]);
+    setAdjusting(false);
     setAgentRuns([]);
     setAgentInterventions([]);
     setAgentMessage("");
@@ -159,7 +171,8 @@ export default function MatchingPage() {
     setWorkflowThreadId("");
     setReviewCandidateIds([]);
     setDefaultShortlistIds([]);
-    setPipelineStats({ prescreened: 0, llmScored: 0, returned: 0 });
+    setPipelineStats({});
+    setFocusId("");
     setWorkflowProgress(null);
   }
 
@@ -171,20 +184,23 @@ export default function MatchingPage() {
     setAgentInterventions(response.interventions || []);
     setAgentMessage(response.message || "");
     setPipelineStats({
-      prescreened: response.prescreened || 0,
-      llmScored: response.llm_scored || 0,
-      returned: response.returned || response.ranking?.ranked_candidates?.length || 0,
+      prescreened: response.prescreened,
+      llm_scored: response.llm_scored ?? response.match_results?.length,
+      returned: response.returned ?? response.ranking?.ranked_candidates?.length,
     });
 
+    setResults(response.match_results || []);
+    if (typeof response.limit === "number" && [0, 5, 10, 15].includes(response.limit)) setLimit(response.limit);
     const ranking = response.ranking;
+    if (!ranking?.ranked_candidates) setRanked([]);
     if (ranking?.ranked_candidates) {
       setRanked(ranking.ranked_candidates);
       const shortlist = ranking.shortlist || [];
       setDefaultShortlistIds(shortlist);
       setReviewCandidateIds(
-        response.selected_candidate_ids?.length
-          ? response.selected_candidate_ids
-          : shortlist,
+        response.status === "completed"
+          ? response.selected_candidate_ids || []
+          : response.selected_candidate_ids?.length ? response.selected_candidate_ids : shortlist,
       );
     }
 
@@ -342,416 +358,176 @@ export default function MatchingPage() {
     );
   }
 
-  // 查看候选人详情 (防抖锁)
-  async function handleDetail(candidateId: string) {
-    if (!selectedJobId || detailLock.current.has(candidateId)) return;
-    detailLock.current.add(candidateId);
-    setDetailLoading(true);
-    setDetailId(candidateId);
-    setError(null);
-    try {
-      setDetail(await getMatchDetail(selectedJobId, candidateId));
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      detailLock.current.delete(candidateId);
-      setDetailLoading(false);
-    }
-  }
+  const headerRef = useRef<HTMLDivElement>(null);
+  // 岗位名换行、侧栏收起都会改变标题高度，用实际高度给下方吸顶的候选人明细留空间。
+  useEffect(() => {
+    const header = headerRef.current;
+    const page = header?.parentElement;
+    if (!header || !page) return;
+    const observer = new ResizeObserver(() => {
+      page.style.setProperty("--trace-header-height", `${header.offsetHeight}px`);
+    });
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [loading]);
 
-  if (loading) {
-    return <div className="text-center text-gray-400 py-12">加载中...</div>;
-  }
+  if (loading) return <p className="py-12 text-center text-slate-500" role="status">正在读取岗位和候选人…</p>;
+
+  const available = jobs.filter(j => j.has_profile || j.jd_profile);
+  const job = available.find(j => j.job_id === selectedJobId);
+  const ready = candidates.filter(c => c.has_profile || c.profile).length;
+  const viewing = visibleRanked.length > 0;
+  // 常用岗位较少时直接展示选择项；岗位很多时仍用原生选择器以节省空间。
+  const showChoices = !viewing && available.length > 0 && available.length <= 8;
+  const pending = workflowStatus === "pending_review";
+  const completed = workflowStatus === "completed";
+  const hasTrace = Boolean(workflowThreadId || agentRuns.length || agentInterventions.length || viewing);
+  // 恢复旧名单或人工确认后，原选中人可能已不在可见范围，保持与右侧明细一致。
+  const currentId = visibleRanked.find(person => person.candidate_id === focusId)?.candidate_id
+    ?? visibleRanked[0]?.candidate_id;
 
   return (
-    <div className="space-y-6 soft-enter">
-      <div className="glass-pad">
-        <p className="section-label">Matching Pipeline</p>
-        <h1 className="page-title mt-2">匹配与面试</h1>
-        <p className="page-subtitle">
-          先完成候选人排序，再基于风险点生成面试问题、结构化评价和 HR 邮件草稿。
-        </p>
-      </div>
-
-      {error && <div className="mb-4"><ErrorMessage message={error} /></div>}
-
-      {/* ---- 选择岗位 + 触发匹配 ---- */}
-      <div className="glass-pad">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">执行匹配</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              关键词召回候选池后，整池运行 Evidence 与 Match 精排，最后由 Ranking 返回 Top N。
-            </p>
+    <div className="space-y-5">
+      <div ref={headerRef} className={`workspace-head ${hasTrace ? traceStyles.header : ""}`}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 title={viewing && job ? job.title || job.job_id : undefined}>{viewing && job ? job.title || job.job_id : "匹配与面试"}</h1>
+            {pending && <span className="state-label bg-amber-50 text-amber-800">名单待确认</span>}
+            {completed && viewing && <span className="state-label bg-emerald-50 text-emerald-800">已确认</span>}
           </div>
+          <p>{agentInterventions.length ? <strong role="alert" className="text-rose-700">证据检索已暂停，{agentInterventions.length} 人待处理。请打开匹配过程与证据记录。</strong> : pending ? "点选姓名核对依据，勾选候选人加入面试名单。" :
+            completed && viewing ? "名单已确认，选择候选人进入面试工作台。" :
+            "按匹配度推荐候选人，由你确认面试名单。"}</p>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[200px]">
-            <label className="mb-1 block text-xs font-medium text-slate-500">选择岗位</label>
-            <select
-              value={selectedJobId}
-              onChange={(e) => setSelectedJobId(e.target.value)}
-              className="field"
-            >
-              <option value="">— 请选择已解析的岗位 —</option>
-              {jobs.filter((j) => (j.has_profile || j.jd_profile)).map((j) => (
-                <option key={j.job_id} value={j.job_id}>{j.title || j.job_id}</option>
-              ))}
-            </select>
-          </div>
-          <div className="w-32">
-            <label className="mb-1 block text-xs font-medium text-slate-500">匹配人数</label>
-            <select
-              value={limit}
-              onChange={(e) => setLimit(Number(e.target.value))}
-              className="field"
-            >
-              <option value={5}>Top 5</option>
-              <option value={10}>Top 10</option>
-              <option value={15}>Top 15</option>
-              <option value={0}>全部</option>
-            </select>
-          </div>
-          <LoadingButton
-            onClick={() => handleMatch()}
+        <div className={traceStyles.actions}>
+          {viewing && <button className="btn" disabled={matching} aria-expanded={adjusting} onClick={() => setAdjusting(!adjusting)}>
+            {adjusting ? "收起匹配条件" : "调整匹配条件"}
+          </button>}
+          {hasTrace && <AgentTracePanel
+            key={workflowThreadId}
+            runs={agentRuns}
+            interventions={agentInterventions}
+            candidateNames={nameMap}
+            currentId={currentId}
+            threadId={workflowThreadId}
+            stats={pipelineStats}
+            message={matching ? workflowProgress?.message || "正在匹配候选人…" : agentMessage}
             loading={matching}
-            disabled={!selectedJobId || Boolean(savedWorkflowThreadId)}
-          >
-            {savedWorkflowThreadId ? "请先选择处理方式" : "开始匹配"}
-          </LoadingButton>
+            onResolve={handleAgentResolution}
+          />}
         </div>
-        {savedWorkflowThreadId && !matching && (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/80 p-4">
-            <p className="text-sm font-medium text-amber-900">发现这个岗位的上一次匹配任务</p>
-            <p className="mt-1 text-xs text-amber-700">
-              系统不会自动展示旧结果。你可以恢复原 checkpoint，也可以创建一个全新的 thread。
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleRestoreWorkflow}
-                className="rounded-md bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700"
-              >
-                恢复上次任务
-              </button>
-              <button
-                type="button"
-                onClick={handleStartNewWorkflow}
-                className="rounded-md border border-amber-300 bg-white px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100"
-              >
-                开始新匹配
-              </button>
-            </div>
-          </div>
-        )}
-        {/* 匹配进度提示 */}
-        {matching && (
-          <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50/80 p-4 backdrop-blur">
-            <div className="flex items-start gap-3">
-              <svg className="animate-spin h-5 w-5 text-blue-600" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-sky-800">
-                    {workflowProgress
-                      ? PROGRESS_PHASE_LABELS[workflowProgress.phase] || workflowProgress.phase
-                      : "正在创建后台任务"}
-                  </span>
-                  <span className="text-xs text-sky-600">已等待 {elapsed} 秒</span>
-                </div>
-                <p className="mt-1 text-sm text-sky-700">
-                  {workflowProgress?.message || "正在等待后端返回第一条真实进度"}
-                </p>
-                {workflowProgress && workflowProgress.total > 0 && (
-                  <div className="mt-3">
-                    <div className="mb-1 flex justify-between text-xs text-sky-600">
-                      <span>{workflowProgress.candidate_name || "阶段进度"}</span>
-                      <span>{workflowProgress.completed} / {workflowProgress.total}</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-sky-100">
-                      <div
-                        className="h-full rounded-full bg-sky-500 transition-all duration-300"
-                        style={{
-                          width: `${Math.min(100, Math.max(0, workflowProgress.completed / workflowProgress.total * 100))}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-        {!matching && pipelineStats.prescreened > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-600">
-            <span className="rounded-full bg-slate-100 px-3 py-1.5">关键词召回 {pipelineStats.prescreened} 人</span>
-            <span className="rounded-full bg-sky-100 px-3 py-1.5 text-sky-700">证据 + LLM 精排 {pipelineStats.llmScored} 人</span>
-            <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-700">最终返回 {pipelineStats.returned} 人</span>
-          </div>
-        )}
-        {jobs.filter((j) => (j.has_profile || j.jd_profile)).length === 0 && (
-          <p className="mt-2 text-xs text-slate-400">还没有已解析的岗位，请先到「岗位」创建并解析 JD。</p>
-        )}
       </div>
 
-      {/* ---- ReAct Agent 可审计轨迹 + 人工错误处理 ---- */}
-      <AgentTracePanel
-        runs={agentRuns}
-        interventions={agentInterventions}
-        candidateNames={nameMap}
-        message={agentMessage}
-        loading={matching}
-        onResolve={handleAgentResolution}
-      />
-
-      {/* ---- LangGraph 最终排名人工审核 ---- */}
-      {workflowStatus === "pending_review" && ranked.length > 0 && (
-        <section className="glass-pad border-amber-200 bg-amber-50/70">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="section-label text-amber-700">Human-in-the-loop</p>
-              <h2 className="mt-2 text-lg font-semibold text-slate-950">确认进入面试的候选人</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                LangGraph 已在 Ranking Agent 后暂停。请在排名卡片中勾选名单，再由人工确认继续。
-              </p>
-              <p className="mt-2 text-xs text-slate-500">
-                当前选择 {reviewCandidateIds.length} 人 · Thread {workflowThreadId.slice(0, 28)}…
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={matching}
-                onClick={() => continueWorkflow("reject")}
-                className="rounded-md border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-              >
-                驳回并重新评分
-              </button>
-              <button
-                type="button"
-                disabled={matching || reviewCandidateIds.length === 0}
-                onClick={handleApproveRanking}
-                className="rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                确认面试名单
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {workflowStatus === "completed" && ranked.length > 0 && (
-        <section className="rounded-lg border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-800">
-          人工审核已完成，LangGraph 工作流已经结束。现在可以对已确认候选人开展面试跟进。
-        </section>
-      )}
-
-      {/* ---- 排序结果 ---- */}
-      {!matching && visibleRanked.length === 0 && agentInterventions.length === 0 ? (
-        <EmptyState title="还没有排名结果" description="选择一个岗位后点击「开始匹配」" />
-      ) : (
-        <>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="section-label">
-              {workflowStatus === "completed" ? "已确认的面试名单" : "排名结果"}
-            </h2>
-            <span className="text-xs text-slate-400">人工确认后，仅入选候选人可以进入面试跟进</span>
-          </div>
-          <div className="space-y-4">
-            {visibleRanked.map((c, i) => (
-              <div
-                key={c.candidate_id}
-                className="focus-card p-4"
-              >
-                {/* 头部: 排名 + ID + 分数 + 等级 */}
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    {/* 排名数字 */}
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-md text-sm font-bold text-white ${
-                      i === 0 ? "bg-slate-950" : i === 1 ? "bg-slate-600" : i === 2 ? "bg-sky-600" : "bg-slate-300"
-                    }`}>
-                      {c.rank}
-                    </span>
-                    <div>
-                      <span className="font-semibold text-slate-900">{nameMap[c.candidate_id] || c.candidate_id}</span>
-                      <span className="ml-2 text-xs text-slate-400">总分</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {workflowStatus === "pending_review" && (
-                      <label
-                        className="flex items-center gap-2 text-xs font-medium text-slate-600"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={reviewCandidateIds.includes(c.candidate_id)}
-                          onChange={() => toggleReviewCandidate(c.candidate_id)}
-                          className="h-4 w-4 rounded border-slate-300 text-slate-950"
-                        />
-                        加入面试名单
-                      </label>
-                    )}
-                    <span className="text-lg font-bold text-slate-900">{c.total_score}<span className="text-sm font-normal text-slate-400">/100</span></span>
-                    <StatusBadge level={c.recommendation} />
-                  </div>
-                </div>
-
-                {/* 分数条 */}
-                <ScoreBar score={c.total_score} />
-
-                {/* 优势 + 风险 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                  {/* 优势 */}
-                  <div className="rounded-md bg-emerald-50/70 p-3">
-                    <div className="mb-1 text-xs font-semibold text-emerald-700">优势</div>
-                    {c.strengths?.length > 0 ? (
-                      <ul className="space-y-0.5 text-xs text-slate-600">
-                        {c.strengths.slice(0, 2).map((s, idx) => (
-                          <li key={idx} className="truncate">{s}</li>
-                        ))}
-                      </ul>
-                    ) : <span className="text-xs text-gray-400">暂无</span>}
-                  </div>
-                  {/* 风险 */}
-                  <div className="rounded-md bg-rose-50/70 p-3">
-                    <div className="mb-1 text-xs font-semibold text-rose-700">风险</div>
-                    {c.risks?.length > 0 ? (
-                      <ul className="space-y-0.5 text-xs text-slate-600">
-                        {c.risks.slice(0, 2).map((r, idx) => (
-                          <li key={idx} className="truncate">{r}</li>
-                        ))}
-                      </ul>
-                    ) : <span className="text-xs text-gray-400">暂无</span>}
-                  </div>
-                </div>
-
-                {/* 每个动作都使用独立按钮，避免点击整张卡片后页面在未知位置发生变化。 */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <p className="text-xs leading-5 text-slate-500">
-                    {workflowStatus === "completed"
-                      ? "名单已确认，可以进入该候选人的独立面试流程。"
-                      : "确认最终面试名单后，才会开放面试工作台。"}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                  <LoadingButton
-                    onClick={() => handleDetail(c.candidate_id)}
-                    loading={detailLoading && detailId === c.candidate_id}
-                    variant="secondary"
-                  >
-                    详细评分
-                  </LoadingButton>
-                    {workflowStatus === "completed" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void router.push({
-                            pathname: "/interviews/[jobId]/[candidateId]",
-                            query: {
-                              jobId: selectedJobId,
-                              candidateId: c.candidate_id,
-                              returnThreadId: workflowThreadId,
-                            },
-                          });
-                        }}
-                        className="inline-flex items-center gap-2 rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0"
-                      >
-                        进入面试工作台
-                        <span aria-hidden="true">→</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
+      {error && <ErrorMessage message={error} />}
+      {available.length > 0 && (!viewing || adjusting) && (
+        <section className={viewing ? "surface p-5" : "surface setup-match"}>
+          {!viewing && <div className="match-step"><h2>{showChoices ? "选择岗位" : "匹配条件"}</h2>
+            <span>{ready} 份简历可参与匹配</span></div>}
+          {showChoices && <div className="job-options" role="group" aria-label="选择岗位">
+            {available.map(item => {
+              const selected = item.job_id === selectedJobId;
+              return <button key={item.job_id} disabled={matching} aria-pressed={selected}
+                onClick={() => setSelectedJobId(item.job_id)}>
+                <JobIcon title={item.title || ""} /><strong>{item.title || item.job_id}</strong>
+                <span className="job-radio">{selected && <Icon name="check" size={15} />}</span>
+              </button>;
+            })}
+          </div>}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            {!showChoices && <label className="min-w-0 grow basis-64 text-sm font-medium">选择岗位
+              <select value={selectedJobId} disabled={matching} onChange={e => setSelectedJobId(e.target.value)} className="field mt-2">
+                <option value="">请选择已解析的岗位</option>
+                {available.map(j => <option key={j.job_id} value={j.job_id}>{j.title || j.job_id}</option>)}
+              </select>
+            </label>}
+            <fieldset className="min-w-0 text-sm font-medium">
+              <legend>显示人数</legend>
+              <div className="segments mt-2">
+                {[5, 10, 15, 0].map(n => <button key={n} disabled={matching} onClick={() => setLimit(n)}
+                  aria-pressed={limit === n}>{n ? `前 ${n} 人` : "全部"}</button>)}
               </div>
-            ))}
+            </fieldset>
+            {!savedWorkflowThreadId && <LoadingButton onClick={handleMatch} loading={matching} disabled={!job || !ready}>
+              {viewing ? "开始新匹配" : "开始匹配"}
+            </LoadingButton>}
           </div>
-        </>
-      )}
-
-      {/* Portal 会让弹窗脱离 soft-enter 的 transform 定位上下文。 */}
-      <Modal
-        open={Boolean(detail)}
-        onClose={() => setDetail(null)}
-        title={`详细评分${detailId ? ` · ${nameMap[detailId] || detailId}` : ""}`}
-        maxWidthClass="max-w-xl"
-      >
-        {detail && (
-            <div className="p-4 space-y-4">
-              {/* 总分 + 等级 */}
-              <div className="flex items-center gap-3">
-                <span className="text-3xl font-semibold tracking-tight text-slate-950">{detail.total_score}</span>
-                <span className="text-sm text-slate-400">/ 100</span>
-                <StatusBadge level={detail.recommendation} />
-              </div>
-
-              {/* 各维度分数 */}
+          {savedWorkflowThreadId && !matching ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-blue-50 p-4">
               <div>
-                <h4 className="mb-2 text-sm font-semibold text-slate-700">维度得分</h4>
-                <div className="space-y-1.5">
-                  {detail.dimension_scores && Object.entries(detail.dimension_scores).map(([key, val]) => (
-                    <ScoreBar key={key} label={dimLabel(key)} score={val} maxScore={30} />
-                  ))}
-                </div>
+                <h2 className="font-semibold">这个岗位有上次匹配记录</h2>
+                <p className="mt-1 text-sm text-slate-600">恢复任务可查看原有进度和名单。新匹配将使用当前条件。</p>
               </div>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn" disabled={!ready} onClick={handleStartNewWorkflow}>开始新匹配</button>
+                <button className="btn-solid" onClick={handleRestoreWorkflow}>恢复上次任务</button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      )}
 
-              {/* 证据 */}
-              {detail.evidence && detail.evidence.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold text-slate-700">支撑证据</h4>
-                  <div className="space-y-2">
-                    {detail.evidence.map((ev, i) => (
-                      <div key={i} className="rounded-md bg-slate-50 p-3 text-xs">
-                        <div className="font-semibold text-slate-700">{ev.claim || `证据 ${i + 1}`}</div>
-                        <div className="mt-1 text-slate-500">{ev.text}</div>
-                        <div className="mt-1 text-slate-400">来源: {ev.source || ev.metadata?.source || "简历片段"}</div>
-                      </div>
-                    ))}
+      {/* 匹配进度提示 */}
+      {matching && (
+        <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50/80 p-4 backdrop-blur">
+          <div className="flex items-start gap-3">
+            <svg className="animate-spin h-5 w-5 text-blue-600" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-sky-800">
+                  {workflowProgress
+                    ? PROGRESS_PHASE_LABELS[workflowProgress.phase] || "正在处理匹配任务"
+                    : "正在处理匹配任务"}
+                </span>
+                <span className="text-xs text-sky-600">已等待 {elapsed} 秒</span>
+              </div>
+              <p className="mt-1 text-sm text-sky-700">
+                {workflowProgress?.message ? progressText(workflowProgress.message) : "正在准备候选人和岗位信息…"}
+              </p>
+              {workflowProgress && workflowProgress.total > 0 && (
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-xs text-sky-600">
+                    <span>{workflowProgress.candidate_name || "阶段进度"}</span>
+                    <span>{workflowProgress.completed} / {workflowProgress.total}</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-sky-100">
+                    <div
+                      className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, workflowProgress.completed / workflowProgress.total * 100))}%`,
+                      }}
+                    />
                   </div>
                 </div>
               )}
-
-              {/* 优势+风险 */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <h4 className="mb-1 text-sm font-semibold text-emerald-700">优势</h4>
-                  <ul className="space-y-0.5 text-xs text-slate-600">
-                    {detail.strengths?.map((s, i) => <li key={i}>{s}</li>) || <li className="text-slate-400">暂无</li>}
-                  </ul>
-                </div>
-                <div>
-                  <h4 className="mb-1 text-sm font-semibold text-rose-700">风险</h4>
-                  <ul className="space-y-0.5 text-xs text-slate-600">
-                    {detail.risks?.map((r, i) => <li key={i}>{r}</li>) || <li className="text-slate-400">暂无</li>}
-                  </ul>
-                </div>
-              </div>
-
-              {/* 总结 */}
-              {detail.summary && (
-                <div>
-                  <h4 className="mb-1 text-sm font-semibold text-slate-700">匹配总结</h4>
-                  <p className="text-sm leading-6 text-slate-600">{detail.summary}</p>
-                </div>
-              )}
             </div>
-        )}
-      </Modal>
+          </div>
+        </div>
+      )}
+      {viewing && (
+        <MatchResults key={workflowThreadId} jobId={selectedJobId} threadId={workflowThreadId}
+          focusId={currentId || ""} onFocusCandidate={setFocusId}
+          names={nameMap} ranked={visibleRanked} results={results} selected={reviewCandidateIds}
+          pending={pending} completed={completed} busy={matching} onToggle={toggleReviewCandidate}
+          onConfirm={handleApproveRanking} onReject={() => continueWorkflow("reject")} />
+      )}
+      {!matching && !viewing && !agentInterventions.length && !savedWorkflowThreadId && !error && (
+        !available.length || !ready ? (
+          <section className="surface p-8 text-center">
+            <h2 className="mb-3 font-semibold">{!available.length ? "还没有已解析的岗位" : "还没有已解析的简历"}</h2>
+            <Link className="text-action" href={!available.length ? "/jobs" : "/resumes"}>{!available.length ? "前往岗位管理" : "前往简历库"} →</Link>
+          </section>
+        ) : completed || workflowStatus === "failed" ? (
+          <EmptyState title="本轮没有可显示的候选人" description="可以调整匹配条件后再试。" />
+        ) : (
+          <ol className="match-road" aria-label="筛选流程">
+            {["选择岗位", "核对简历依据", "确认面试名单", "进入面试"].map((label, i) =>
+              <li key={label} aria-current={i === 0 ? "step" : undefined}><span>{i + 1}</span>{label}</li>)}
+          </ol>
+        )
+      )}
     </div>
   );
-}
-
-/** 维度字段 → 中文 */
-function dimLabel(key: string): string {
-  const map: Record<string, string> = {
-    technical_skills: "技术技能",
-    project_relevance: "项目相关性",
-    experience: "工作经验",
-    education: "教育背景",
-    domain_relevance: "领域相关性",
-    communication: "沟通表达",
-    risk_penalty: "风险扣分",
-  };
-  return map[key] || key;
 }

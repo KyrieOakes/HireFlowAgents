@@ -3,7 +3,7 @@
 // ================================================================
 
 import { useEffect, useState, useRef } from "react";
-import type { Job, JDProfile, Rubric } from "@/types";
+import type { Job } from "@/types";
 import {
   listJobs,
   uploadJob,
@@ -16,10 +16,13 @@ import LoadingButton from "@/components/LoadingButton";
 import ErrorMessage from "@/components/ErrorMessage";
 import EmptyState from "@/components/EmptyState";
 import JsonPanel from "@/components/JsonPanel";
-import ScoreBar from "@/components/ScoreBar";
+import Link from "next/link";
+import Modal from "@/components/Modal";
+import { Icon, JobIcon, ListTools, RowActions, SourceText, useLibrary } from "@/components/Workspace";
+import { dimensionLabel } from "@/utils/displayZh";
 
 export default function JobsPage() {
-  // 状态
+  const library = useLibrary();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,20 +40,8 @@ export default function JobsPage() {
   // 加载岗位列表
   useEffect(() => { loadJobs(); }, []);
 
-  // 打开岗位详情弹窗时支持 Esc 关闭；滚动交给弹层遮罩自身处理，避免页面被锁死。
-  useEffect(() => {
-    if (!selectedJob) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedJob(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selectedJob]);
-
   async function loadJobs() {
-    setLoading(true);
+    if (!jobs.length) setLoading(true);
     setError(null);
     try {
       setJobs(await listJobs());
@@ -70,6 +61,7 @@ export default function JobsPage() {
       await uploadJob(jdText.trim(), title.trim() || undefined);
       setJdText("");
       setTitle("");
+      library.finish();
       await loadJobs();
     } catch (e: any) {
       setError(e.message);
@@ -162,65 +154,46 @@ export default function JobsPage() {
     }
   }
 
-  // 加载中
-  if (loading) {
-    return <div className="text-center text-gray-400 py-12">加载中...</div>;
-  }
+  if (loading) return <p role="status" className="py-12 text-center text-slate-500">正在加载岗位…</p>;
+
+  const pending = jobs.filter(job => !job.has_profile && !job.jd_profile).length;
+  const visible = jobs.filter(job => library.matches(Boolean(job.has_profile || job.jd_profile), job.title, job.job_id));
+  const profile = selectedJob?.jd_profile;
 
   return (
-    <div className="space-y-6 soft-enter">
-      <div className="glass-pad">
-        <p className="section-label">Job Intake</p>
-        <h1 className="page-title mt-2">岗位管理</h1>
-        <p className="page-subtitle">创建岗位描述，解析结构化 JD 和评分 Rubric，作为后续匹配基准。</p>
+    <div className="space-y-5">
+      <div className="workspace-head">
+        <h1>岗位管理 <span className="ml-1 text-sm font-normal text-slate-500">{jobs.length} 个岗位</span></h1>
+        <button className={library.expanded || !jobs.length ? "btn" : "btn-solid"} aria-expanded={library.expanded} onClick={() => library.setExpanded(!library.expanded)}>
+          {!library.expanded && <Icon name="plus" />}{library.expanded ? "收起表单" : "新建岗位"}
+        </button>
       </div>
+      {error && <ErrorMessage message={error} />}
+      {library.expanded && (
+        <section className="surface space-y-3 p-5">
+          <h2 className="font-semibold">新建岗位</h2>
+          <input aria-label="岗位名称" placeholder="岗位名称（可选）" value={title} onChange={e => setTitle(e.target.value)} className="field" />
+          <textarea aria-label="岗位描述" placeholder="粘贴岗位职责、任职要求等岗位描述…" value={jdText}
+            onChange={e => setJdText(e.target.value)} rows={6} className="field resize-y" />
+          <LoadingButton onClick={handleCreate} loading={creating} disabled={!jdText.trim()}>创建岗位</LoadingButton>
+        </section>
+      )}
 
-      {error && <div className="mb-4"><ErrorMessage message={error} /></div>}
-
-      {/* ---- 新建岗位表单 ---- */}
-      <div className="glass-pad">
-        <div className="mb-4">
-          <h2 className="text-base font-semibold text-slate-900">新建岗位</h2>
-          <p className="mt-1 text-sm text-slate-500">粘贴 JD 后交给 JD Agent 生成结构化岗位画像。</p>
-        </div>
-        <div className="mb-3">
-          <input
-            type="text"
-            placeholder="岗位名称 (可选)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="field mb-2"
-          />
-          <textarea
-            placeholder="粘贴岗位描述 (JD) 全文..."
-            value={jdText}
-            onChange={(e) => setJdText(e.target.value)}
-            rows={8}
-            className="field-mono resize-y"
-          />
-        </div>
-        <LoadingButton onClick={handleCreate} loading={creating} disabled={!jdText.trim()}>
-          创建岗位
-        </LoadingButton>
-      </div>
-
-      {/* ---- 岗位列表 ---- */}
-      {jobs.length === 0 ? (
-        <EmptyState
-          title="还没有岗位"
-          description="在上方粘贴岗位描述来创建第一个岗位"
-        />
+      {!jobs.length ? !library.expanded && !error && (
+        <EmptyState title="还没有岗位" description="先创建岗位，再解析岗位要求。" action="新建岗位" onAction={() => library.setExpanded(true)} />
       ) : (
-        <div className="grid gap-3">
-          {jobs.map((job) => (
-            <div
-              key={job.job_id}
-              className="focus-card p-4"
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <div className="min-w-0 flex-1">
+        <section className="surface" aria-label="岗位列表">
+          <ListTools {...library.tools} total={jobs.length} pending={pending} hint="搜索岗位名称或编号" />
+          {!visible.length && <p role="status" className="p-8 text-center text-slate-500">没有符合条件的岗位</p>}
+          {visible.map(job => {
+            const parsed = Boolean(job.has_profile || job.jd_profile);
+            const busy = Boolean(parsing[job.job_id]);
+            return (
+              <div key={job.job_id} className="resource-row">
+                <div className="flex items-center gap-3">
+                  {editingTitleId !== job.job_id && <JobIcon title={job.title || ""} />}
                   {editingTitleId === job.job_id ? (
-                    <div className="mb-2 flex max-w-md items-center gap-2">
+                    <div className="rename">
                       <input
                         value={editingTitleValue}
                         onChange={(event) => setEditingTitleValue(event.target.value)}
@@ -248,118 +221,63 @@ export default function JobsPage() {
                       </button>
                     </div>
                   ) : (
-                    <span className="font-semibold text-slate-900">
+                    <button className="min-w-0 text-left font-semibold hover:underline" onClick={() => handleView(job.job_id)}>
                       {job.title || "未命名岗位"}
-                    </span>
+                    </button>
                   )}
-                  <span className="ml-2 text-xs text-slate-400">{job.job_id}</span>
-                  {(job.has_profile || job.jd_profile) && (
-                    <span className="chip-green ml-2">
-                      已解析
-                    </span>
-                  )}
+                  {!job.title && <p className="text-xs text-slate-500">{job.job_id}</p>}
                 </div>
-                <div className="ml-4 flex flex-shrink-0 gap-2">
-                  <LoadingButton
-                    onClick={() => beginRename(job)}
-                    loading={false}
-                    variant="secondary"
-                  >
-                    修改名称
-                  </LoadingButton>
-                  {/* 已解析岗位也允许重新解析，方便修复旧模型留下的错误结果。 */}
-                  <LoadingButton
-                    onClick={() => handleParse(job.job_id)}
-                    loading={!!parsing[job.job_id]}
-                    variant="secondary"
-                  >
-                    {(job.has_profile || job.jd_profile) ? "重新解析" : "解析 JD"}
-                  </LoadingButton>
-                  <LoadingButton
-                    onClick={() => handleView(job.job_id)}
-                    loading={false}
-                    variant="secondary"
-                  >
-                    查看详情
-                  </LoadingButton>
-                  <LoadingButton
-                    onClick={() => handleDelete(job.job_id, job.title)}
-                    loading={false}
-                    variant="danger"
-                  >
-                    删除
-                  </LoadingButton>
+                <span className={`state-label ${parsed ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+                  {busy ? "解析中" : parsed ? "已解析" : "待解析"}
+                </span>
+                <div className="resource-actions">
+                  <button className="text-action secondary-detail" onClick={() => handleView(job.job_id)}>详情</button>
+                  {parsed && !busy ?
+                    <Link className="text-action" href={{ pathname: "/matching", query: { jobId: job.job_id } }}>去匹配</Link> :
+                    <button className="text-action" disabled={busy} onClick={() => handleParse(job.job_id)}>{busy ? "解析中…" : "解析岗位"}</button>}
+                  <RowActions label={job.title || job.job_id}>
+                    <button onClick={() => beginRename(job)}>修改名称</button>
+                    {parsed && <button disabled={busy} onClick={() => handleParse(job.job_id)}>重新解析</button>}
+                    <button disabled={busy} className="text-rose-700" onClick={() => handleDelete(job.job_id, job.title)}>删除</button>
+                  </RowActions>
                 </div>
               </div>
-              {/* 简要信息 */}
-              {job.jd_profile && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {job.jd_profile.required_skills?.slice(0, 6).map((s) => (
-                    <span key={s} className="chip-blue">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+            );
+          })}
+        </section>
       )}
 
-      {/* ---- 岗位详情弹层 ---- */}
-      {selectedJob && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/35 px-4 py-20 backdrop-blur-sm sm:py-24" onClick={() => setSelectedJob(null)}>
-          <div className="glass-panel soft-pop mx-auto w-full max-w-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            {/* 标题栏 */}
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur">
-              <h3 className="font-semibold text-slate-900">{selectedJob.title || "岗位详情"}</h3>
-              <button onClick={() => setSelectedJob(null)} className="text-lg text-slate-400 transition hover:text-slate-700">×</button>
-            </div>
-            {/* 内容 */}
-            <div className="p-4 space-y-4">
-              {/* Rubric 可视化 */}
-              {selectedJob.rubric && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-slate-700">评分权重 (Rubric)</h4>
-                  {Object.entries(selectedJob.rubric)
-                    .filter(([k]) => k !== "total")
-                    .map(([key, val]: [string, any]) => (
-                      <ScoreBar
-                        key={key}
-                        label={rubricLabel(key)}
-                        score={val.max_score}
-                        maxScore={30}
-                      />
-                    ))}
+      <Modal open={!!selectedJob} title={selectedJob?.title || "岗位详情"} onClose={() => setSelectedJob(null)}>
+        {selectedJob && (
+          <div className="space-y-5 break-words p-5 text-sm leading-6">
+            <p className="text-xs text-slate-500">岗位编号 {selectedJob.job_id}</p>
+            {!!profile?.required_skills?.length && <div className="flex flex-wrap gap-2">
+              {profile.required_skills.map((skill, i) => <span className="chip-blue" key={i}>{skill}</span>)}
+            </div>}
+            {!!profile?.responsibilities?.length && <div>
+              <h3 className="mb-1 font-semibold">岗位职责</h3>
+              {profile.responsibilities.map((item, i) => <p key={i}>{item}</p>)}
+            </div>}
+            {selectedJob.rubric && (
+              <section>
+                <h3 className="mb-2 font-semibold">各项分值</h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {Object.entries(selectedJob.rubric).map(([key, rule]) => {
+                    // 新版接口直接返回数值，兼容旧版含 max_score 的对象。
+                    const points = typeof rule === "number" ? rule : rule?.max_score;
+                    if (key === "total" || !Number.isFinite(points)) return null;
+                    return <div key={key} className="flex justify-between rounded-md bg-slate-50 px-3 py-2">
+                      <span>{dimensionLabel(key)}</span><strong>{points} 分</strong>
+                    </div>;
+                  })}
                 </div>
-              )}
-              {/* JD Profile */}
-              <JsonPanel title="结构化 JD (JobDescription)" data={selectedJob.jd_profile || null} />
-              {/* 原始文本 */}
-              {selectedJob.jd_text && (
-                <div className="rounded-lg border border-slate-200 bg-white/70 p-3">
-                  <div className="mb-1 text-xs text-slate-400">原始 JD 文本</div>
-                  <pre className="whitespace-pre-wrap text-xs text-slate-600">{selectedJob.jd_text}</pre>
-                </div>
-              )}
-            </div>
+              </section>
+            )}
+            {selectedJob.jd_text && <SourceText title="岗位描述" text={selectedJob.jd_text} />}
+            <JsonPanel title="查看结构化岗位数据" defaultOpen={false} data={profile || null} />
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
-}
-
-// Rubric 字段的中文标签
-function rubricLabel(key: string): string {
-  const map: Record<string, string> = {
-    technical_skills: "技术技能",
-    project_relevance: "项目相关性",
-    experience: "工作经验",
-    education: "教育背景",
-    domain_relevance: "领域相关性",
-    communication: "沟通表达",
-    risk_penalty: "风险扣分",
-  };
-  return map[key] || key;
 }

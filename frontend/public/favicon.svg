@@ -1,2 +1,9 @@
-<!-- 项目现有HF字标的矢量站点图标，避免浏览器请求缺失的favicon.ico。 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#0b1424"/><text x="32" y="41" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="600" fill="white">HF</text></svg>
+<!-- 蓝色圆角底上的三笔沿用 HireFlow 字标。 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs><linearGradient id="blue" x1="0" x2=".65" y1="0" y2="1">
+    <stop stop-color="#60caff"/><stop offset=".52" stop-color="#1678ff"/><stop offset="1" stop-color="#294ae8"/>
+  </linearGradient></defs>
+  <rect width="40" height="40" rx="11" fill="url(#blue)"/>
+  <path d="M8 13l6-2.5V31l-6 2.5zm18-4 6-2.5V27l-6 2.5z" fill="white"/>
+  <path d="M17 17l6-2.5V25l-6 2.5z" fill="#bcf4ff"/>
+</svg>

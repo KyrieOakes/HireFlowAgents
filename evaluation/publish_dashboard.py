@@ -9,7 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from evaluation.dataset import load_dataset
-from evaluation.evaluators import prediction_hash
+from evaluation.evaluators import DIMENSION_LIMITS, citation_checks, evaluate_prediction, minimum_support, prediction_hash
 from evaluation.models import ClaimReview, Prediction
 
 
@@ -33,6 +33,25 @@ def read_report(path: Path) -> dict:
     if report.get("dataset", {}).get("purpose") != "framework_smoke" or report["dataset"].get("annotation_source") != "synthetic_assertions":
         raise ValueError("展示快照仅接受明确标记的合成冒烟数据")
     return report
+
+
+def score_example(prediction: Prediction) -> dict | None:
+    """从修复后同一人的分项和总分取例，绝不把两次实验的分数拼成一次计算。"""
+    for match in prediction.matches:
+        if match.get("score_formula") == "normalized_positive_v1":
+            dimensions = match["dimension_scores"]
+            rubric = (prediction.jd_profile or {}).get("rubric", {})
+            return {
+                "dimensions": [{"key": key, "points": dimensions[key],
+                                "maximum": rubric.get(key, {}).get("max_score", limit)}
+                               for key, limit in DIMENSION_LIMITS.items()],
+                "candidate_id": match["candidate_id"],
+                "positive": sum(dimensions[key] for key in DIMENSION_LIMITS),
+                "maximum": match["positive_score_max"],
+                "penalty": dimensions["risk_penalty"],
+                "total": match["total_score"],
+            }
+    return None
 
 
 def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Path], verification: dict | None = None) -> dict:
@@ -64,6 +83,23 @@ def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Pat
     before, after = sources["before"]["cases"][0], sources["after"]["cases"][0]
     if before["case_id"] != case.case_id or after["case_id"] != case.case_id:
         raise ValueError("修复对照必须使用同一案例")
+    # 仅凭案例编号相同，不能证明 AI 核验的是“修复后”这一次输出。
+    if prediction_hash(case, Prediction.model_validate(after["prediction"])) != expected_hash:
+        raise ValueError("修复后预测与复核记录不一致")
+    # 从原始预测重算分母和验收结论。重复、删减或伪造记录都不能生成新的展示页。
+    checked, originals = evaluate_prediction(case, prediction, manifest.aliases, queue)
+    if originals != reviewed["claim_review_queue"] or checked["evidence"] != row["evidence"]:
+        raise ValueError("引用或核验明细与原始预测不一致")
+    if checked["quality_pass"] != row["quality_pass"]:
+        raise ValueError("验收结论与逐项结果不一致")
+    # 历史报告的错误文案可能变化，比较异常数量、排名和输出来源，不比较文案本身。
+    for source in sources.values():
+        for item in source["cases"]:
+            original = Prediction.model_validate(item["prediction"])
+            current, _ = evaluate_prediction(case_map[item["case_id"]], original, manifest.aliases, [])
+            if (current["ranking"] != item["ranking"] or current["output_sources"] != item["output_sources"]
+                    or len(current["contract_issues"]) != len(item["contract_issues"])):
+                raise ValueError("排名或评分异常数量与原始预测不一致")
     baseline_rows = {item["case_id"]: item for item in sources["baseline"]["cases"] if item["repetition"] == 1}
     issue_counts = Counter(item.issue_type for item in queue if item.verdict == "unsupported")
     records = []
@@ -84,13 +120,15 @@ def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Pat
         dataset_cases.append({"case_id": dataset_case.case_id, "job_id": dataset_case.job_id, "title": title,
                               "description": description, "jd_text": dataset_case.jd_text,
                               "jd_profile": dataset_case.jd_profile, "k": dataset_case.k,
-                              "baseline": baseline["ranking"], "candidates": candidates})
+                              "baseline": {**baseline["ranking"], "shortlist_count": len(baseline["prediction"]["shortlist"])},
+                              "candidates": candidates})
     def stage_summary(report: dict, label: str):
         """将独立实验的测量范围随数值一起保存，避免跨范围误比较。"""
         item = report["cases"][0]
         return {"experiment_id": report["experiment_id"], "label": label,
                 "candidate_count": len(item["prediction"]["matches"]),
-                "score_issues": len(item["contract_issues"]), "ranking": item["ranking"],
+                "score_issues": len(item["contract_issues"]),
+                "ranking": {**item["ranking"], "shortlist_count": len(item["prediction"]["shortlist"])},
                 "duration_seconds": item["duration_seconds"], "output_sources": item["output_sources"],
                 "configuration": report["configuration"], "created_at": report["created_at"]}
     return {
@@ -102,13 +140,16 @@ def build_snapshot(project: Path, reviewed_path: Path, references: dict[str, Pat
         "review": {"supported": counts["supported"], "unsupported": counts["unsupported"],
                    "not_applicable": counts["not_applicable"], "total": len(queue), "coverage": 1,
                    "faithfulness": faithfulness, "citation_source_validity": row["evidence"]["citation_source_validity"],
+                   "citations": citation_checks(case, prediction), "minimum_support": minimum_support(case),
+                   "minimum_precision": case.acceptance.min_precision,
                    "critical_unsupported": sum(item.critical and item.verdict == "unsupported" for item in queue),
                    "quality_pass": row["quality_pass"], "method": "证据核验", "human_faithfulness": None,
                    "reviewer": "Codex 当前会话", "rubric_version": "source-grounding-v1.1",
                    "issue_breakdown": [{"type": kind, "label": ISSUE_COPY.get(kind, kind), "count": count}
                                        for kind, count in issue_counts.most_common()]},
         "comparison": {"before": stage_summary(sources["before"], "模型自报总分"),
-                       "after": stage_summary(sources["after"], "代码归一化总分")},
+                       "after": stage_summary(sources["after"], "代码归一化总分"),
+                       "score_example": score_example(prediction)},
         "baseline": {"experiment_id": sources["baseline"]["experiment_id"],
                      "unique_jobs": sources["baseline"]["summary"]["unique_jobs"],
                      "attempted_runs": sources["baseline"]["summary"]["attempted_runs"],

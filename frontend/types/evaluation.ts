@@ -23,7 +23,17 @@ export interface EvaluationReview {
   issue_label: string;
 }
 
+// 引用按条核对，同一句结论可能关联多条引用，不能把两个分母混用。
+export interface CitationCheck {
+  candidate_id: string;
+  claim_id: string | null;
+  text: string;
+  valid: boolean;
+}
+
 export interface RankingMetrics {
+  shortlist_count?: number;
+  correct_abstention?: boolean | null;
   precision_at_k: number | null;
   ndcg_at_k: number | null;
   prescreen_recall: number | null;
@@ -76,15 +86,26 @@ export interface EvaluationDashboard {
   schema_version: "1.1";
   snapshot_id: string;
   published_at: string;
-  scope: { dataset_kind: "synthetic"; reviewer_type: "ai"; reviewed_candidates: number; dataset_cases: number; dataset_pairs: number; formal_labels: false };
+  scope: { dataset_kind: "synthetic"; reviewer_type: "ai"; reviewed_case_id: string; reviewed_candidates: number; dataset_cases: number; dataset_pairs: number; formal_labels: false };
   review: {
     supported: number; unsupported: number; not_applicable: number; total: number;
     coverage: number; faithfulness: number | null; citation_source_validity: number | null;
     critical_unsupported: number; quality_pass: boolean | null; method: string;
     human_faithfulness: null; reviewer: string; rubric_version: string;
+    // 兼容旧版 1.1 快照。缺少明细时只显示实际已有的汇总。
+    citations?: CitationCheck[];
+    minimum_support?: number;
+    minimum_precision?: number | null;
     issue_breakdown: { type: string; label: string; count: number }[];
   };
-  comparison: { before: ExperimentStage; after: ExperimentStage };
+  comparison: {
+    before: ExperimentStage;
+    after: ExperimentStage;
+    score_example?: {
+      candidate_id: string; positive: number; maximum: number; penalty: number; total: number;
+      dimensions: { key: string; points: number; maximum: number }[];
+    } | null;
+  };
   baseline: { experiment_id: string; unique_jobs: number; attempted_runs: number; failed_runs: number };
   dataset: { dataset_id: string; version: string; sha256: string; annotation_source: string; cases: EvaluationCase[] };
   reviews: EvaluationReview[];
