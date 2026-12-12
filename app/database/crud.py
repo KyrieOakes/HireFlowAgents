@@ -19,7 +19,10 @@ from app.database import models
 # 岗位 (Job) CRUD
 # ============================================================
 
-def create_job(db: Session, jd_text: str, title: str = None) -> models.Job:
+def create_job(
+    db: Session, jd_text: str, title: str = None, *,
+    profile: dict | None = None, rubric: dict | None = None,
+) -> models.Job:
     """
     创建新岗位记录。
 
@@ -34,6 +37,9 @@ def create_job(db: Session, jd_text: str, title: str = None) -> models.Job:
     job = models.Job(
         jd_text=jd_text,
         title=title,
+        # 已校准的岗位与原始录入共用一次事务，旧接口仍可先入库后解析。
+        jd_profile_json=profile,
+        rubric_json=rubric,
     )
     # db.add(): 将新对象加入会话的待提交列表
     db.add(job)

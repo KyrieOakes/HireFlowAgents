@@ -18,6 +18,7 @@ import type {
 } from "@/types";
 import {
   listJobs,
+  getJob,
   listCandidates,
   startMatchingWorkflow,
   streamMatchingWorkflow,
@@ -31,6 +32,9 @@ import Link from "next/link";
 import { Icon, JobIcon } from "@/components/Workspace";
 import MatchResults from "@/components/MatchResults";
 import { progressText } from "@/utils/displayZh";
+import JobComposer from "@/components/JobComposer";
+import ScreeningReview from "@/components/ScreeningReview";
+import type { ScreenChoice } from "@/types/selection";
 import AgentTracePanel from "@/components/AgentTracePanel";
 import traceStyles from "@/styles/trace.module.css";
 
@@ -38,7 +42,7 @@ import traceStyles from "@/styles/trace.module.css";
 // 后端 phase 使用稳定英文值，页面集中映射为用户能直接理解的中文阶段名。
 const PROGRESS_PHASE_LABELS: Record<string, string> = {
   loading: "读取数据",
-  prescreening: "关键词粗排",
+  prescreening: "初筛复查",
   indexing: "证据索引检查",
   evidence: "核对简历证据",
   matching: "评估匹配度",
@@ -48,6 +52,8 @@ const PROGRESS_PHASE_LABELS: Record<string, string> = {
 export default function MatchingPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [calibrating, setCalibrating] = useState<Job>();
+  const preselected = useRef("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +63,7 @@ export default function MatchingPage() {
   const matchLock = useRef(false);        // 匹配防抖锁
   const [ranked, setRanked] = useState<RankedCandidate[]>([]);
   const [results, setResults] = useState<MatchResult[]>([]);
+  const [reviewingPool, setReviewingPool] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const [elapsed, setElapsed] = useState(0);  // 匹配耗时计时器
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -75,7 +82,7 @@ export default function MatchingPage() {
   const [reviewCandidateIds, setReviewCandidateIds] = useState<string[]>([]);
   const [defaultShortlistIds, setDefaultShortlistIds] = useState<string[]>([]);
   // 三个数字分别展示粗排召回、LLM 精排和最终返回人数，方便验证两阶段排序真实发生。
-  const [pipelineStats, setPipelineStats] = useState<Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned">>({});
+  const [pipelineStats, setPipelineStats] = useState<Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned" | "screening">>({});
   // 这个编号只决定查看对象，修改勾选仍由 reviewCandidateIds 单独处理。
   const [focusId, setFocusId] = useState("");
   // 选择岗位后只提示存在旧任务，由用户明确决定恢复还是开始新匹配。
@@ -113,8 +120,9 @@ export default function MatchingPage() {
   // 来自岗位页的深链接只预选岗位，仍由用户决定恢复上次任务还是重新开始。
   const requestedJob = router.query.jobId;
   useEffect(() => {
-    if (router.isReady && !returnJobId && typeof requestedJob === "string" &&
+    if (router.isReady && !returnJobId && typeof requestedJob === "string" && preselected.current !== requestedJob &&
         jobs.some(job => job.job_id === requestedJob && (job.has_profile || job.jd_profile))) {
+      preselected.current = requestedJob;
       setSelectedJobId(requestedJob);
     }
   }, [router.isReady, requestedJob, returnJobId, jobs]);
@@ -163,6 +171,7 @@ export default function MatchingPage() {
   function resetWorkflowDisplay() {
     setRanked([]);
     setResults([]);
+    setReviewingPool(false);
     setAdjusting(false);
     setAgentRuns([]);
     setAgentInterventions([]);
@@ -184,6 +193,7 @@ export default function MatchingPage() {
     setAgentInterventions(response.interventions || []);
     setAgentMessage(response.message || "");
     setPipelineStats({
+      screening: response.screening,
       prescreened: response.prescreened,
       llm_scored: response.llm_scored ?? response.match_results?.length,
       returned: response.returned ?? response.ranking?.ranked_candidates?.length,
@@ -229,14 +239,30 @@ export default function MatchingPage() {
     setMatching(false);
   }
 
+  /** 直接在匹配页校准当前岗位，避免来回切页。关闭时不会触发匹配。 */
+  async function calibrate(id: string) {
+    try {
+      const record = await getJob(id);
+      setError(null);
+      setCalibrating(record);
+    } catch {
+      setError("暂时无法读取岗位，请刷新后重试。");
+    }
+  }
+
   // 执行匹配：现在正式从 /workflow/run 进入 LangGraph，而不是直连 /jobs/{id}/match。
-  async function handleMatch() {
+  async function handleMatch(choice?: ScreenChoice) {
     if (!selectedJobId || matchLock.current) return;
+    // 没有可排序的条件且名额不足时，先让用户看到实际名单，不能静默截掉简历。
+    if (!choice && job?.screening_count === 0 && limit > 0 && ready > Math.max(15, limit * 3)) {
+      setReviewingPool(true);
+      return;
+    }
     beginWorkflowRequest();
     resetWorkflowDisplay();
-    setSavedWorkflowThreadId("");
     try {
-      const started = await startMatchingWorkflow(selectedJobId, limit);
+      const started = await startMatchingWorkflow(selectedJobId, limit, choice);
+      setSavedWorkflowThreadId("");
       setWorkflowThreadId(started.thread_id);
       setWorkflowStatus(started.status);
       // POST 已经快速拿到 thread_id，此时立即保存；刷新后可以主动恢复后台任务。
@@ -299,14 +325,6 @@ export default function MatchingPage() {
   /** 用户明确选择“恢复上次任务”后，才读取 checkpoint 或重新订阅正在运行的 SSE。 */
   async function handleRestoreWorkflow() {
     await restoreWorkflowById(savedWorkflowThreadId, selectedJobId);
-  }
-
-  /** 放弃页面关联的旧 thread_id，但保留 PostgreSQL 历史记录并启动全新任务。 */
-  async function handleStartNewWorkflow() {
-    if (!selectedJobId) return;
-    window.localStorage.removeItem(`hireflow-workflow:${selectedJobId}`);
-    setSavedWorkflowThreadId("");
-    await handleMatch();
   }
 
   /** 从当前 interrupt 恢复工作流；证据处理和最终排名审核都复用此函数。 */
@@ -447,10 +465,19 @@ export default function MatchingPage() {
                   aria-pressed={limit === n}>{n ? `前 ${n} 人` : "全部"}</button>)}
               </div>
             </fieldset>
-            {!savedWorkflowThreadId && <LoadingButton onClick={handleMatch} loading={matching} disabled={!job || !ready}>
+            <div className="flex flex-wrap items-center gap-3">
+            {job && !!ready && !matching && <button className="btn" onClick={() => setReviewingPool(true)}>
+              <Icon name="search" />初筛复查</button>}
+            {!savedWorkflowThreadId && <LoadingButton onClick={() => handleMatch()} loading={matching} disabled={!job || !ready}>
               {viewing ? "开始新匹配" : "开始匹配"}
             </LoadingButton>}
+            </div>
           </div>
+          {job && !matching && !viewing && job.screening_count != null && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            {job.screening_count ? <span className="text-slate-500">{job.screening_count} 项条件参与初筛</span> :
+              <span className="text-amber-800">还没有必备或加分项。可以补充条件，或选“全部”核对每份简历。</span>}
+            <button className="text-action" onClick={() => calibrate(job.job_id)}>校准条件</button>
+          </div>}
           {savedWorkflowThreadId && !matching ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-blue-50 p-4">
               <div>
@@ -458,13 +485,22 @@ export default function MatchingPage() {
                 <p className="mt-1 text-sm text-slate-600">恢复任务可查看原有进度和名单。新匹配将使用当前条件。</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button className="btn" disabled={!ready} onClick={handleStartNewWorkflow}>开始新匹配</button>
+                <button className="btn" disabled={!ready} onClick={() => handleMatch()}>开始新匹配</button>
                 <button className="btn-solid" onClick={handleRestoreWorkflow}>恢复上次任务</button>
               </div>
             </div>
           ) : null}
         </section>
       )}
+
+      {calibrating && <JobComposer existing={calibrating} onClose={() => setCalibrating(undefined)}
+        onSaved={() => {
+          setCalibrating(undefined);
+          void listJobs().then(setJobs).catch(() => setError("条件已保存，请刷新岗位列表。"));
+        }} />}
+      {reviewingPool && job && <ScreeningReview key={selectedJobId + ":" + limit}
+        jobId={selectedJobId} limit={limit} onClose={() => setReviewingPool(false)}
+        onStart={choice => { setReviewingPool(false); void handleMatch(choice); }} />}
 
       {/* 匹配进度提示 */}
       {matching && (

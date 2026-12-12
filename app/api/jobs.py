@@ -9,13 +9,20 @@ GET  /jobs/{job_id} → 获取岗位详情和解析结果
 GET  /jobs/ → 获取所有岗位列表
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+import asyncio
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 
 from app.database.session import get_db
 from app.database import crud
-from app.agents.jd_agent import analyze_jd
+from app.agents.jd_agent import analyze_jd, _generate_rubric
+from app.services.job_document import DocumentError, MAX_BYTES, extract_job
+from app.services.job_draft import (
+    Confirmation, Criteria, EditedDraft, ImpactRequest, Source, apply_criteria, confirmed_job, edited_options, prepare_draft,
+)
+from app.services.screening import condition_report
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -27,7 +34,7 @@ class JobUploadRequest(BaseModel):
     # 岗位描述全文 (必填)
     jd_text: str
     # 岗位名称 (可选，解析后可更新)
-    title: str | None = None
+    title: str | None = Field(default=None, max_length=120)
 
 
 class JobResponse(BaseModel):
@@ -48,6 +55,68 @@ class JobTitleUpdateRequest(BaseModel):
 
 # ---- API 端点 ----
 
+@router.post("/extract")
+async def extract_document(file: UploadFile = File(...)):
+    """从 PDF 或截图临时提取文字。此接口不会创建岗位或调用模型。"""
+    try:
+        raw = await file.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise HTTPException(status_code=413, detail="请上传 10 MB 以内的岗位文件。")
+        return await asyncio.to_thread(extract_job, file.filename or "", raw)
+    except DocumentError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    finally:
+        await file.close()
+
+
+@router.post("/preview")
+async def preview_job(request: Source):
+    """按需整理原文，先比较、后选择。"""
+    return await prepare_draft(request)
+
+
+@router.post("/options")
+def check_edited_draft(request: EditedDraft):
+    """用户编辑整理稿后，关闭已删的旧条件并提示可补充的技能。"""
+    return edited_options(request)
+
+
+@router.post("/impact")
+def preview_criteria(request: ImpactRequest, db: Session = Depends(get_db)):
+    """只读预演。未解析的简历不参与，和匹配页的口径一致。"""
+    # 逐项切换时不返回姓名。用户展开变化明细后，再用数据库里最新的姓名。
+    people = [
+        (dict(c.profile_json, candidate_id=c.candidate_id, name=c.name or c.profile_json.get("name")), c.resume_text or "")
+        for c in crud.get_all_candidates(db) if c.profile_json
+    ]
+    return condition_report(
+        [item.label for item in request.criteria],
+        {item.label for item in request.criteria if item.level == "required"},
+        people, initial_required=set(request.initial_required), include_changes=request.include_changes,
+    )
+
+
+@router.post("/confirm")
+def confirm_job(request: Confirmation, db: Session = Depends(get_db)):
+    """一次提交岗位、原稿、画像和条件，避免两个请求中途失败产生重复岗位。"""
+    text, profile = confirmed_job(request)
+    job = crud.create_job(db, text, profile["job_title"], profile=profile, rubric=_generate_rubric(profile))
+    return {"job_id": job.job_id, "title": job.title, "jd_profile": job.jd_profile_json}
+
+
+@router.patch("/{job_id}/criteria")
+def calibrate_job(job_id: str, request: Criteria, db: Session = Depends(get_db)):
+    """给已解析的老岗位重新校准条件，不修改以前的匹配检查点。"""
+    job = crud.get_job(db, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="岗位不存在")
+    if not job.jd_profile_json:
+        raise HTTPException(status_code=400, detail="请先解析岗位。")
+    updated = apply_criteria(job.jd_profile_json, request.criteria)
+    saved = crud.update_job_profile(db, job_id, updated, job.rubric_json or _generate_rubric(updated))
+    return {"job_id": job_id, "title": saved.title, "jd_profile": saved.jd_profile_json}
+
+
 @router.post("/upload")
 async def upload_job(request: JobUploadRequest, db: Session = Depends(get_db)):
     """
@@ -58,6 +127,8 @@ async def upload_job(request: JobUploadRequest, db: Session = Depends(get_db)):
 
     返回: 创建的岗位基本信息
     """
+    if not request.jd_text.strip() or "\x00" in request.jd_text or "\x00" in (request.title or ""):
+        raise HTTPException(status_code=422, detail="请输入有效的岗位描述。")
     # 创建岗位记录
     job = crud.create_job(
         db=db,
@@ -92,11 +163,18 @@ async def parse_job(job_id: str, db: Session = Depends(get_db)):
     try:
         jd_profile = await analyze_jd(job.jd_text)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"JD 解析失败: {str(e)}")
+        raise HTTPException(status_code=503, detail="岗位解析暂时失败，请检查模型服务后重试。") from e
 
     # Step 3: 保存解析结果
     rubric = jd_profile.pop("rubric", None)
-    crud.update_job_profile(db, job_id, jd_profile, rubric)
+    # 在模型请求期间，另一位用户可能刚改过优先级。重新读取再合并。
+    db.refresh(job)
+    previous = job.jd_profile_json or {}
+    if (previous.get("calibration") or {}).get("confirmed"):
+        for key in ("required_skills", "preferred_skills", "technical_requirements", "soft_skills", "interview_checks", "calibration"):
+            jd_profile[key] = previous.get(key, [])
+    saved = crud.update_job_profile(db, job_id, jd_profile, rubric)
+    jd_profile = dict(saved.jd_profile_json)
 
     # 把 rubric 放回去一起返回
     jd_profile["rubric"] = rubric
@@ -136,6 +214,9 @@ async def list_jobs(db: Session = Depends(get_db)):
             "job_id": j.job_id,
             "title": j.title,
             "has_profile": j.jd_profile_json is not None,
+            # 匹配页只需要提示当前条件数量，不把整份文案或档案带入列表。
+            "screening_count": sum(len((j.jd_profile_json or {}).get(key) or [])
+                                   for key in ("required_skills", "preferred_skills")),
         }
         for j in jobs
     ]

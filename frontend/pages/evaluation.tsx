@@ -24,7 +24,7 @@ export default function EvaluationPage() {
   useEffect(() => {
     const controller = new AbortController();
     setError(false);
-    fetch("/api/evaluation/dashboard", { cache: "no-store", signal: controller.signal })
+    fetch("/api/evaluation/dashboard?screening=1", { cache: "no-store", signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("评测快照暂不可用");
         return response.json();

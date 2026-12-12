@@ -25,6 +25,9 @@ from app.database.session import SessionLocal, get_db
 from app.graph.state import HiringState
 from app.services.matching_service import ensure_candidate_indexes
 from app.services.pre_screening import pre_screen_candidates
+from app.services.screening import review_pool
+from app.agents.screening_review import review_borderline
+from app.utils.config import settings
 from app.services.workflow_progress import (
     create_progress_tracker,
     fail_progress,
@@ -52,6 +55,9 @@ class WorkflowRunRequest(BaseModel):
 
     job_id: str
     limit: int = Field(default=0, ge=0)
+    # 手动补看的人仍需参加完整证据和评分流程，不能直接加入面试名单。
+    pinned_ids: list[str] = Field(default_factory=list, max_length=100)
+    fingerprint: str | None = Field(default=None, min_length=64, max_length=64)
 
 
 class ResumeRequest(BaseModel):
@@ -76,27 +82,8 @@ class ResumeRequest(BaseModel):
 # 初始状态与结果持久化
 # ================================================================
 
-async def _prepare_initial_state(
-    request: WorkflowRunRequest,
-    db: Session,
-    progress_run_id: str = "",
-) -> HiringState:
-    """
-    从业务数据库构建 LangGraph 初始状态。
-
-    输入:
-        request: 前端选择的岗位 ID 和 Top-N 人数。
-        db: 当前 FastAPI 请求使用的 SQLAlchemy 会话。
-    输出:
-        HiringState: 已复用结构化 JD、完成粗筛并检查向量索引的初始状态。
-    """
-    # 第一步读取岗位；LangGraph 只接收已由用户完成解析的岗位。
-    if progress_run_id:
-        await publish_progress(
-            progress_run_id,
-            phase="loading",
-            message="正在从 PostgreSQL 读取岗位和候选人",
-        )
+def _screen_inputs(request: WorkflowRunRequest, db: Session):
+    """预览、AI 复查和正式执行从同一批已解析记录取数。"""
     job = crud.get_job(db, request.job_id)
     if not job:
         raise HTTPException(status_code=404, detail="岗位不存在")
@@ -119,37 +106,80 @@ async def _prepare_initial_state(
         all_profiles.append(profile)
         records_by_id[candidate.candidate_id] = candidate
 
-    # 关键词阶段只负责低成本召回，不在这里提前截成用户要求的 Top-N。
-    # 例如用户选择 Top 5 时，先召回 max(5 * 3, 15) = 15 人；这 15 人都要进入
-    # Evidence Agent 和 Match Agent，最后由 Ranking Agent 根据模型评分截取 Top 5。
+    return job, all_profiles, records_by_id
+
+
+def _make_plan(request: WorkflowRunRequest, jd: dict, profiles: list[dict], texts: dict) -> dict:
+    """保留原始关键词对照，检查人工选择与当前岗位、候选池是否仍然相符。"""
+    budget = min(len(profiles), max(request.limit * 3, 15)) if request.limit else len(profiles)
+    baseline = pre_screen_candidates(jd_profile=jd, candidates=profiles, top_k=budget)
+    try:
+        plan = review_pool(jd, profiles, texts, baseline, request.pinned_ids)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if (request.pinned_ids or request.fingerprint) and request.fingerprint != plan["fingerprint"]:
+        raise HTTPException(status_code=409, detail="岗位或简历已更新，请重新打开初筛复查。")
+    return plan
+
+
+@router.post("/screening")
+def preview_screening(request: WorkflowRunRequest, db: Session = Depends(get_db)):
+    """无模型、无索引、无写入。用户可在启动前检查本轮名额和变化原因。"""
+    job, profiles, records = _screen_inputs(request, db)
+    plan = _make_plan(request, job.jd_profile_json, profiles, {k: v.resume_text or "" for k, v in records.items()})
+    return {**plan, "model_mode": settings.llm.mode}
+
+
+@router.post("/screening/ai")
+async def review_screening(request: WorkflowRunRequest, db: Session = Depends(get_db)):
+    """仅在使用者主动要求时调用模型，原文无法核对的建议不会返回。"""
+    if not request.fingerprint:
+        raise HTTPException(status_code=400, detail="请先查看本次初筛。")
+    job, profiles, records = _screen_inputs(request, db)
+    jd = dict(job.jd_profile_json)
+    texts = {cid: row.resume_text or "" for cid, row in records.items()}
+    plan = await asyncio.to_thread(_make_plan, request, jd, profiles, texts)
+    try:
+        return await review_borderline(jd, plan, texts)
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="AI 复查暂时不可用。可以直接核对原文或稍后重试。") from error
+
+
+async def _prepare_initial_state(
+    request: WorkflowRunRequest,
+    db: Session,
+    progress_run_id: str = "",
+) -> HiringState:
+    """
+    从业务数据库构建 LangGraph 初始状态。
+
+    输入:
+        request: 前端选择的岗位 ID 和 Top-N 人数。
+        db: 当前 FastAPI 请求使用的 SQLAlchemy 会话。
+    输出:
+        HiringState: 已复用结构化 JD、完成粗筛并检查向量索引的初始状态。
+    """
+    # 第一步读取岗位；LangGraph 只接收已由用户完成解析的岗位。
     if progress_run_id:
         await publish_progress(
             progress_run_id,
-            phase="prescreening",
-            message=f"正在对 {len(all_profiles)} 名候选人执行关键词粗排",
-            total=len(all_profiles),
+            phase="loading",
+            message="正在从 PostgreSQL 读取岗位和候选人",
         )
-
-    pool_size = (
-        max(request.limit * 3, 15)
-        if request.limit > 0
-        else len(all_profiles)
-    )
-    pool_size = min(pool_size, len(all_profiles))
-    prescreened_profiles = pre_screen_candidates(
-        jd_profile=job.jd_profile_json,
-        candidates=all_profiles,
-        top_k=pool_size,
-    )
-
+    job, all_profiles, records_by_id = _screen_inputs(request, db)
+    if progress_run_id:
+        await publish_progress(progress_run_id, phase="prescreening",
+                               message="正在核对技能标签和简历原文", total=len(all_profiles))
+    # 不在线程里访问 SQLAlchemy 会话，只把普通字典和字符串交给 CPU 计算。
+    texts = {cid: record.resume_text or "" for cid, record in records_by_id.items()}
+    plan = await asyncio.to_thread(_make_plan, request, job.jd_profile_json, all_profiles, texts)
+    by_id = {p["candidate_id"]: p for p in all_profiles}
+    prescreened_profiles = [by_id[row["candidate_id"]] for row in plan["rows"] if row["included"]]
     if progress_run_id:
         await publish_progress(
-            progress_run_id,
-            phase="prescreening",
-            status="completed",
-            message=f"关键词粗排完成，召回 {len(prescreened_profiles)} 人",
-            completed=len(all_profiles),
-            total=len(all_profiles),
+            progress_run_id, phase="prescreening", status="completed",
+            message=f"初筛复查完成，{len(prescreened_profiles)} 人进入证据检索",
+            completed=len(all_profiles), total=len(all_profiles),
         )
 
     # Evidence Agent 会处理整个召回池，因此这里也必须检查整个召回池的 Qdrant 索引。
@@ -168,6 +198,9 @@ async def _prepare_initial_state(
 
     # Match Agent 从 jd_profile.rubric 读取评分规则，因此把数据库独立列合并进状态副本。
     jd_profile = dict(job.jd_profile_json)
+    # 原始版本和仅供面试追问的条件都不进入评分提示词。
+    jd_profile.pop("calibration", None)
+    jd_profile.pop("interview_checks", None)
     if job.rubric_json:
         jd_profile["rubric"] = job.rubric_json
 
@@ -179,9 +212,13 @@ async def _prepare_initial_state(
         "requested_limit": request.limit,
         "total_candidates": len(all_profiles),
         "prescreened_count": len(prescreened_profiles),
+        "screening": {
+            "added": plan["added"], "displaced": plan["displaced"], "pinned": request.pinned_ids,
+            "fingerprint": plan["fingerprint"],
+        },
         # 已有结构化画像，Resume Agent 节点会识别并跳过重复解析。
         "resume_texts": [],
-        # 整个关键词召回池进入 LangGraph，真正参与证据检索和 LLM 多维评分。
+        # 复查后的整个候选池进入 LangGraph，真正参与证据检索和 LLM 多维评分。
         "candidate_profiles": prescreened_profiles,
         "resume_chunks": [],
         "retrieved_evidence": {},
@@ -322,6 +359,7 @@ def _build_workflow_response(
         "limit": values.get("requested_limit", 0),
         "total_in_db": values.get("total_candidates", 0),
         "prescreened": values.get("prescreened_count", 0),
+        "screening": values.get("screening"),
         "llm_scored": len(values.get("match_results", [])),
         "returned": len(ranking.get("ranked_candidates", [])),
         "ranking": ranking,
@@ -378,9 +416,9 @@ async def _execute_workflow_run(
     except asyncio.CancelledError:
         await fail_progress(thread_id, "匹配任务因服务关闭而中止，可从 checkpoint 检查进度后重试")
         raise
-    except Exception as exc:
-        # SSE 只返回可操作的上层信息；底层服务地址和密钥不能直接暴露给浏览器。
-        await fail_progress(thread_id, f"工作流执行失败: {str(exc)}")
+    except Exception:
+        # SSE 不回传底层调用详情，防止配置、服务地址和简历片段出现在浏览器。
+        await fail_progress(thread_id, "匹配任务中断，请检查模型和数据库服务后重试。")
     finally:
         db.close()
 
@@ -393,14 +431,11 @@ async def run_workflow(
 ):
     """创建后台筛选任务并立即返回 thread_id，避免浏览器空等长请求。"""
 
-    # 在返回 202 前完成低成本前置校验，让明显输入错误继续使用标准 HTTP 状态码。
-    job = crud.get_job(db, request.job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="岗位不存在")
-    if not job.jd_profile_json:
-        raise HTTPException(status_code=400, detail="岗位尚未解析，请先解析岗位")
-    if not any(candidate.profile_json for candidate in crud.get_all_candidates(db)):
-        raise HTTPException(status_code=400, detail="没有已解析的候选人，请先解析简历")
+    # 同一个请求只加载一次候选池。后台使用自己的会话重新核对已经确认的名单。
+    job, profiles, records = _screen_inputs(request, db)
+    if request.pinned_ids or request.fingerprint:
+        texts = {k: v.resume_text or "" for k, v in records.items()}
+        await asyncio.to_thread(_make_plan, request, job.jd_profile_json, profiles, texts)
 
     # 每次运行都生成唯一线程，避免多个岗位或浏览器会话共享 checkpoint。
     thread_id = f"hireflow-{request.job_id}-{uuid4().hex}"

@@ -6,12 +6,12 @@ import { useEffect, useState, useRef } from "react";
 import type { Job } from "@/types";
 import {
   listJobs,
-  uploadJob,
   parseJob,
   getJob,
   updateJobTitle,
   deleteJob,
 } from "@/services/api";
+import JobComposer from "@/components/JobComposer";
 import LoadingButton from "@/components/LoadingButton";
 import ErrorMessage from "@/components/ErrorMessage";
 import EmptyState from "@/components/EmptyState";
@@ -19,6 +19,7 @@ import JsonPanel from "@/components/JsonPanel";
 import Link from "next/link";
 import Modal from "@/components/Modal";
 import { Icon, JobIcon, ListTools, RowActions, SourceText, useLibrary } from "@/components/Workspace";
+import { descriptionForCopy } from "@/utils/selection";
 import { dimensionLabel } from "@/utils/displayZh";
 
 export default function JobsPage() {
@@ -26,10 +27,10 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [jdText, setJdText] = useState("");
-  const [title, setTitle] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [calibrating, setCalibrating] = useState<Job>();
+  const [saved, setSaved] = useState<{ id: string; ready: boolean }>();
   const [parsing, setParsing] = useState<Record<string, boolean>>({});
+  const [copyResult, setCopyResult] = useState("");
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
   const [editingTitleValue, setEditingTitleValue] = useState("");
@@ -52,22 +53,14 @@ export default function JobsPage() {
     }
   }
 
-  // 创建岗位
-  async function handleCreate() {
-    if (!jdText.trim()) return;
-    setCreating(true);
-    setError(null);
+  /** 可从列表或详情进入校准，不打开两层弹窗。 */
+  async function editConditions(id: string) {
     try {
-      await uploadJob(jdText.trim(), title.trim() || undefined);
-      setJdText("");
-      setTitle("");
-      library.finish();
-      await loadJobs();
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setCreating(false);
-    }
+      const job = await getJob(id);
+      setSelectedJob(null);
+      setCalibrating(job);
+      setError(null);
+    } catch (e: any) { setError(e.message); }
   }
 
   // 解析岗位 (防抖锁: 避免快速双击)
@@ -80,6 +73,7 @@ export default function JobsPage() {
     setError(null);
     try {
       await parseJob(jobId);
+      setSaved({ id: jobId, ready: true });
       await loadJobs();
     } catch (e: any) {
       setError(e.message);
@@ -96,12 +90,24 @@ export default function JobsPage() {
     setError(null);
     try {
       await deleteJob(jobId);
+      setSaved(current => current?.id === jobId ? undefined : current);
       await loadJobs();
     } catch (e: any) { setError(e.message); }
   }
 
+  /** 只复制选用文案和已确认的匹配条件，面试追问不对外展示。 */
+  async function copyJob(job: Job) {
+    try {
+      await navigator.clipboard.writeText(descriptionForCopy(job.jd_text || "", job.jd_profile));
+      setCopyResult("已复制说明和匹配条件");
+    } catch {
+      setCopyResult("浏览器无法复制，请展开文案后手动复制。");
+    }
+  }
+
   // 查看岗位详情
   async function handleView(jobId: string) {
+    setCopyResult("");
     setError(null);
     try {
       const job = await getJob(jobId);
@@ -164,20 +170,28 @@ export default function JobsPage() {
     <div className="space-y-5">
       <div className="workspace-head">
         <h1>岗位管理 <span className="ml-1 text-sm font-normal text-slate-500">{jobs.length} 个岗位</span></h1>
-        <button className={library.expanded || !jobs.length ? "btn" : "btn-solid"} aria-expanded={library.expanded} onClick={() => library.setExpanded(!library.expanded)}>
-          {!library.expanded && <Icon name="plus" />}{library.expanded ? "收起表单" : "新建岗位"}
+        <button className="btn-solid" aria-haspopup="dialog" onClick={() => library.setExpanded(true)}>
+          <Icon name="plus" />新建岗位
         </button>
       </div>
       {error && <ErrorMessage message={error} />}
-      {library.expanded && (
-        <section className="surface space-y-3 p-5">
-          <h2 className="font-semibold">新建岗位</h2>
-          <input aria-label="岗位名称" placeholder="岗位名称（可选）" value={title} onChange={e => setTitle(e.target.value)} className="field" />
-          <textarea aria-label="岗位描述" placeholder="粘贴岗位职责、任职要求等岗位描述…" value={jdText}
-            onChange={e => setJdText(e.target.value)} rows={6} className="field resize-y" />
-          <LoadingButton onClick={handleCreate} loading={creating} disabled={!jdText.trim()}>创建岗位</LoadingButton>
-        </section>
-      )}
+      {(library.expanded || calibrating) && <JobComposer existing={calibrating}
+        onClose={() => { setCalibrating(undefined); library.setExpanded(false); }}
+        onSaved={(id, ready) => {
+          setCalibrating(undefined);
+          library.finish();
+          setSaved({ id, ready });
+          void loadJobs();
+        }} />}
+      {saved && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blue-50 px-5 py-3 text-sm">
+        <span>{saved.ready ? "岗位条件已保存，可以开始新匹配。" : "原文已保存，解析后可校准岗位条件。"}</span>
+        <div className="flex items-center gap-3">
+          {saved.ready ? <Link className="text-action" href={{ pathname: "/matching", query: { jobId: saved.id } }}>去匹配 <Icon name="arrow" /></Link>
+          : <button className="text-action" disabled={parsing[saved.id]} onClick={() => handleParse(saved.id)}>
+            {parsing[saved.id] ? "解析中…" : "立即解析"}</button>}
+          <button className="icon-button" aria-label="关闭提示" onClick={() => setSaved(undefined)}>×</button>
+        </div>
+      </div>}
 
       {!jobs.length ? !library.expanded && !error && (
         <EmptyState title="还没有岗位" description="先创建岗位，再解析岗位要求。" action="新建岗位" onAction={() => library.setExpanded(true)} />
@@ -231,11 +245,13 @@ export default function JobsPage() {
                   {busy ? "解析中" : parsed ? "已解析" : "待解析"}
                 </span>
                 <div className="resource-actions">
-                  <button className="text-action secondary-detail" onClick={() => handleView(job.job_id)}>详情</button>
+                  {parsed && !busy ? <button className="text-action secondary-detail" onClick={() => editConditions(job.job_id)}>校准条件</button> :
+                    <button className="text-action secondary-detail" onClick={() => handleView(job.job_id)}>详情</button>}
                   {parsed && !busy ?
                     <Link className="text-action" href={{ pathname: "/matching", query: { jobId: job.job_id } }}>去匹配</Link> :
                     <button className="text-action" disabled={busy} onClick={() => handleParse(job.job_id)}>{busy ? "解析中…" : "解析岗位"}</button>}
                   <RowActions label={job.title || job.job_id}>
+                    <button onClick={() => handleView(job.job_id)}>查看详情</button>
                     <button onClick={() => beginRename(job)}>修改名称</button>
                     {parsed && <button disabled={busy} onClick={() => handleParse(job.job_id)}>重新解析</button>}
                     <button disabled={busy} className="text-rose-700" onClick={() => handleDelete(job.job_id, job.title)}>删除</button>
@@ -250,10 +266,16 @@ export default function JobsPage() {
       <Modal open={!!selectedJob} title={selectedJob?.title || "岗位详情"} onClose={() => setSelectedJob(null)}>
         {selectedJob && (
           <div className="space-y-5 break-words p-5 text-sm leading-6">
-            <p className="text-xs text-slate-500">岗位编号 {selectedJob.job_id}</p>
-            {!!profile?.required_skills?.length && <div className="flex flex-wrap gap-2">
-              {profile.required_skills.map((skill, i) => <span className="chip-blue" key={i}>{skill}</span>)}
-            </div>}
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-slate-500">岗位编号 {selectedJob.job_id}</p>
+              {profile && <button className="text-action" onClick={() => editConditions(selectedJob.job_id)}>校准条件 <Icon name="arrow" /></button>}
+            </div>
+            {profile && ([
+              ["必备条件", profile.required_skills], ["加分项", profile.preferred_skills], ["面试确认", profile.interview_checks],
+            ] as const).map(([label, items]) => items?.length ? <section key={label}>
+              <h3 className="mb-2 font-semibold">{label}</h3>
+              <div className="flex flex-wrap gap-2">{items.map((skill, i) => <span className="chip-blue" key={i}>{skill}</span>)}</div>
+            </section> : null)}
             {!!profile?.responsibilities?.length && <div>
               <h3 className="mb-1 font-semibold">岗位职责</h3>
               {profile.responsibilities.map((item, i) => <p key={i}>{item}</p>)}
@@ -265,7 +287,7 @@ export default function JobsPage() {
                   {Object.entries(selectedJob.rubric).map(([key, rule]) => {
                     // 新版接口直接返回数值，兼容旧版含 max_score 的对象。
                     const points = typeof rule === "number" ? rule : rule?.max_score;
-                    if (key === "total" || !Number.isFinite(points)) return null;
+                    if (["total", "positive_score_max", "score_formula"].includes(key) || !Number.isFinite(points)) return null;
                     return <div key={key} className="flex justify-between rounded-md bg-slate-50 px-3 py-2">
                       <span>{dimensionLabel(key)}</span><strong>{points} 分</strong>
                     </div>;
@@ -273,7 +295,15 @@ export default function JobsPage() {
                 </div>
               </section>
             )}
-            {selectedJob.jd_text && <SourceText title="岗位描述" text={selectedJob.jd_text} />}
+            {selectedJob.jd_text && profile?.calibration?.confirmed && (
+              <div className="flex flex-wrap items-center gap-3">
+                <button className="text-action" onClick={() => copyJob(selectedJob)}>复制说明和匹配条件</button>
+                <span role="status" className="text-xs text-slate-500">{copyResult || "不会附加面试确认项"}</span>
+              </div>
+            )}
+            {selectedJob.jd_text && <SourceText title={profile?.calibration?.version === "ai" ? "选用的 AI 整理稿" : "岗位描述"} text={selectedJob.jd_text} />}
+            {profile?.calibration?.original_text && profile.calibration.original_text !== selectedJob.jd_text &&
+              <SourceText title="录入原文" text={profile.calibration.original_text} />}
             <JsonPanel title="查看结构化岗位数据" defaultOpen={false} data={profile || null} />
           </div>
         )}

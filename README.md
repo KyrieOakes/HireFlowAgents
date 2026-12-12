@@ -19,7 +19,9 @@ HireFlow 模拟完整招聘流程：JD 分析 → 简历解析 → LangGraph 粗
 - 原生 Tool Calling: Qdrant 证据搜索 + 证据覆盖率检查，全轨迹可审计
 - 分层容错: 临时错误指数退避、非法参数由 Agent 修正、安全错误立即阻断
 - Agent 人工兜底: 重试 / 带警告继续 / 跳过失败候选人 / 终止本轮
-- 两阶段排序: 关键词召回 `max(3N, 15)` 人，整池完成证据检索与 LLM 评分后再返回 Top N
+- 两阶段排序。先核对技能标签、别名和项目原文，保留至多 `max(3N, 15)` 人。整池完成证据检索和模型评分后再返回前 N 人。选“全部”时保留所有已解析简历。
+- 岗位支持手动录入、截图和 PDF。可对比原文与 AI 整理稿，校准必备项、加分项、面试确认项，并预览调整会影响谁。
+- 初筛复查可查看入围变化、补看临界人选。AI 需提供能在对应简历定位的原文，是否补看由招聘人员确认。
 - 实时进度: POST 立即返回 thread_id，SSE 推送粗排、索引、Evidence、Match、Ranking 进度
 - 真异步 LLM: 结构化输出使用 `ainvoke()`，Match 由 `asyncio.Semaphore(5)` 有界并发
 - Evidence 有界并发: 默认同时处理 2 人，可通过环境变量调节并保护本地 LM Studio
@@ -35,6 +37,20 @@ HireFlow 模拟完整招聘流程：JD 分析 → 简历解析 → LangGraph 粗
 - LLM 稳定性兜底: 简历语义错位修复、匹配输出截断兜底评分
 - 分层回归测试覆盖 SSE、有界并发、两阶段精排、interrupt/resume 与产品测评口径
 - Next.js 前端 (HR/ATS 工作台风格)
+
+## 试用岗位校准和初筛复查
+
+1. 在“岗位管理”点“新建岗位”。可以只写“软件开发”，也能粘贴截图，或上传 PNG、JPG、文字或扫描版 PDF。文件最多 10 MB，图片最多 2400 万像素，PDF 最多 10 页，正文最多 2 万字。先核对识别文字，尤其是技术名和“优先”“无需”等词。
+2. 点“AI 整理并对比”。左侧保留原文，右侧可编辑。比如选中 Python 再采用整理稿，下一步就能把它从加分项改成必备。保留原文会忽略这些建议。也可以直接点“用原文创建”，稍后再解析。
+3. 确认哪些条件参与匹配，哪些留到面试。预演只核对已有简历里的文字线索。“待核实”表示信息不足或存在冲突。展开变化名单可以查看谁因此需要补问。保存前不会建岗，已保存的岗位也可在岗位页或匹配页重新校准。
+4. 在“匹配与面试”选岗位，点“初筛复查”。可选的“AI 复查临界人选”只检查最多 6 份暂未入围的资料。选择补看时会显示谁让出名额，也能撤销。补看的人仍要经过证据检索、评分和人工确认。
+5. 需要离线演示时，进入“评测中心”，点“同义表达”。在“只看标签”和“复查原文”之间切换，对照同一个人的原文和入围状态。标签来自合成数据，只用于事后对照。
+
+**识别与数据范围**
+
+文件由 API 所在机器识别。macOS 使用 Swift 和系统 Vision，需要可用的 Xcode 命令行工具。其他平台可安装带 `chi_sim` 和 `eng` 语言包的 Tesseract，后端 Docker 镜像已声明安装这两个包。修改 Dockerfile 后需重新构建 API 镜像。没有识别工具时仍可手工粘贴文字。
+
+AI 整理仅向当前配置的模型提交岗位标题和正文。调用失败时会标明本地排版，用户仍可手动确认。初筛规则和条件预演在本地运行。主动请求 AI 复查时会发送岗位要求和有限的简历片段，会过滤常见联系方式并用临时编号代替姓名，但不保证完整匿名。云端模式下请先确认有权使用这些资料。原有的解析、匹配、面试等环节仍按各自的模型配置运行。
 
 ## 快速开始
 
@@ -135,6 +151,18 @@ python -m evaluation.publish_dashboard \
   --reviewed-report evaluation/published/sources/reviewed.json \
   --verification evaluation/published/verification.json
 ```
+
+### 6.2 固定名额复查实验
+
+```bash
+python -m evaluation.screening_eval
+# 检查差异后再更新独立的复查名单
+python -m evaluation.screening_eval --publish
+```
+
+脚本读取公开的合成快照。每组分别运行历史关键词算法和当前复查规则，在同样的名额下统计预设合格者留住了多少人，并打乱输入 20 次检查稳定性。评测等级不传给排序算法。“同义表达”一组共 18 份，保留 15 份，留住的预设合格者由 0 人增至 3 人。这里只验证进入详细评分前的名单，不代表最终录用效果。
+
+新名单写入 `evaluation/published/screening.json`。快照摘要、样本编号或名额不一致时，网页只显示原有关键词实验。旧的评测分数、下载文件和人工核验记录不变。
 
 ### 7. 测试
 
@@ -251,6 +279,12 @@ Evidence、Match 和 Ranking；刷新后仍可使用 thread_id 主动恢复。
 ### 岗位与简历
 | 方法 | 路径 | 说明 |
 |---|---|---|
+| `POST` | `/jobs/extract` | 临时识别文件，不创建岗位 |
+| `POST` | `/jobs/preview` | 生成整理稿和可选建议 |
+| `POST` | `/jobs/options` | 手改整理稿后重新核对条件 |
+| `POST` | `/jobs/impact` | 对照调整前后的必备项，可选返回变化名单 |
+| `POST` | `/jobs/confirm` | 一次保存选中的文案、画像和条件 |
+| `PATCH` | `/jobs/{job_id}/criteria` | 重新校准已解析的岗位 |
 | `POST` | `/jobs/upload` | 上传岗位描述 |
 | `POST` | `/jobs/{job_id}/parse` | JD Agent 解析 |
 | `GET` | `/jobs/` | 岗位列表 |
@@ -287,6 +321,8 @@ Evidence、Match 和 Ranking；刷新后仍可使用 thread_id 主动恢复。
 ### 工作流
 | 方法 | 路径 | 说明 |
 |---|---|---|
+| `POST` | `/workflow/screening` | 只读预演，返回初筛名单和当前资料摘要值 |
+| `POST` | `/workflow/screening/ai` | 对临界人选给出可核对的建议 |
 | `POST` | `/workflow/run` | 传入 `job_id`/`limit`，返回 202 + thread_id 并启动后台工作流 |
 | `GET` | `/workflow/{thread_id}/events` | SSE 回放并推送真实阶段进度和最终响应 |
 | `POST` | `/workflow/{thread_id}/resume` | 提交人工选择并从 interrupt 恢复 |

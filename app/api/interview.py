@@ -72,7 +72,7 @@ async def create_questions(
             },
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"面试问题生成失败: {str(e)}")
+        raise HTTPException(status_code=503, detail="面试题生成失败，原有面试题已保留，请稍后重试。") from e
 
     # 保存到数据库
     saved = crud.save_interview_questions(db, job_id, candidate_id, questions)
@@ -180,12 +180,17 @@ async def get_evaluation(
     job_id: str,
     candidate_id: str,
     db: Session = Depends(get_db),
+    allow_empty: bool = False,
 ):
     """
     获取面试评价。
     """
     eval_entry = crud.get_interview_evaluation(db, job_id, candidate_id)
     if not eval_entry:
+        # 工作台第一次打开时没有评价是正常状态。旧接口仍保留原来的 404 语义。
+        if allow_empty and crud.get_match_result(db, job_id, candidate_id):
+            return {"job_id": job_id, "candidate_id": candidate_id, "feedback_text": "",
+                    "evaluation": None, "final_recommendation": None}
         raise HTTPException(status_code=404, detail="该候选人还没有面试评价")
 
     return {

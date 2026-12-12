@@ -11,10 +11,13 @@ export interface Job {
   rubric?: Rubric | null;
   // 列表 API 返回 has_profile 标志 (不返回完整 profile 避免数据过大)
   has_profile?: boolean;
+  screening_count?: number;
 }
 
 /** JD 结构化解析结果 */
 export interface JDProfile {
+  interview_checks?: string[];
+  calibration?: { version?: "original" | "ai" | "template"; original_text?: string; confirmed: boolean };
   job_title: string;
   required_skills: string[];
   preferred_skills: string[];
@@ -199,6 +202,7 @@ export interface WorkflowResponse {
   limit?: number;
   total_in_db?: number;
   prescreened?: number;
+  screening?: { added: string[]; displaced: string[]; pinned: string[]; fingerprint: string } | null;
   llm_scored?: number;
   returned?: number;
   ranking?: {

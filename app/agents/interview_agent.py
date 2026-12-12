@@ -16,10 +16,10 @@ Interview Agent: 面试问题生成 Agent。
 - risk_verification: 风险验证问题 (基于 match_result risks)
 """
 
+import asyncio
 from typing import Dict, Any, List
-from app.services.llm_service import call_llm_structured, call_llm
-from app.schemas.evaluation_schema import InterviewQuestion
-from app.utils.config import settings
+
+from app.services.llm_service import call_llm, parse_json_response
 
 
 async def generate_questions(
@@ -77,7 +77,7 @@ question_type 字段: 英文枚举值
 - 问题要具体, 不要泛泛而谈
 - 不要编造候选人没有写过的经历
 - 风险验证问题必须来自 match_result 中的 risks 字段
-- 技术问题必须来自 jd_profile 中的 required_skills 和 technical_requirements
+- 技术问题来自必备要求和技术要求。优先覆盖招聘人员指定的“面试确认”项，保持中性提问，不预设候选人不具备。
 - 每个问题都要有明确的提问目的"""
 
     # 构造用户消息
@@ -87,41 +87,48 @@ question_type 字段: 英文枚举值
         match_result=match_result,
     )
 
-    # 调用 LLM — 用自由文本 (因为需要灵活的问题格式, 不是单一结构化对象)
-    # 让 LLM 返回 JSON 列表
-    full_prompt = f"""{system_prompt}
-
-请根据以下信息生成面试问题。返回 JSON 数组, 每个元素包含 question_type, question, purpose。
-
-{user_message}
-
-只返回 JSON 数组, 不要加解释或 markdown。"""
-
-    response = call_llm(
-        system_prompt=system_prompt,
-        user_message=user_message + "\n\n只返回 JSON 数组, 不要加解释。",
+    # 同步模型请求交给工作线程，避免面试题生成期间阻塞其他 API。
+    response = await asyncio.to_thread(
+        call_llm, system_prompt=system_prompt,
+        user_message=user_message + "\n\n返回 JSON 数组，每项包含 question_type、question、purpose，不要加解释。",
     )
+    raw = parse_json_response(response, default=[])
+    if isinstance(raw, dict):
+        raw = raw.get("questions", [raw])
+    questions = []
+    for item in raw if isinstance(raw, list) else []:
+        # 模型偶尔在数组中夹杂说明、空值或不完整的问题，不能直接写入数据库。
+        if not isinstance(item, dict) or not isinstance(item.get("question"), str):
+            continue
+        question = item["question"].strip()
+        if not question or "\x00" in question:
+            continue
+        kind = item.get("question_type")
+        if kind not in ("technical", "project_deep_dive", "behavioral", "risk_verification"):
+            kind = "technical"
+        purpose = item.get("purpose")
+        if not isinstance(purpose, str) or not purpose.strip() or "\x00" in purpose:
+            purpose = "了解候选人的实际经验"
+        questions.append({"question_type": kind, "question": question, "purpose": purpose})
+        if len(questions) == 10:
+            break
 
-    # 解析 JSON (使用健壮的解析器)
-    from app.services.llm_service import parse_json_response
-    questions = parse_json_response(response, default=[])
-    if isinstance(questions, dict):
-        questions = [questions]
-    if not isinstance(questions, list) or len(questions) == 0:
-        # 回退: 返回一个简单的问题
-        questions = [{
-            "question_type": "technical",
-            "question": f"请介绍你在 {', '.join(jd_profile.get('required_skills', ['相关技术'])[:3])} 方面的经验",
-            "purpose": "评估候选人的技术能力",
+    # 指定追问不能因为模型遗漏而消失。最多补一个中性问题，完整清单始终在面试页可见。
+    checks = jd_profile.get("interview_checks") or []
+    missing = [label for label in checks if not any(label.casefold() in q["question"].casefold() for q in questions)]
+    if missing:
+        questions = questions[:9] + [{
+            "question_type": "behavioral",
+            "question": f"关于“{'、'.join(missing[:2])}”，你有哪些相关接触？可以结合一个例子讲讲自己的分工吗？",
+            "purpose": "核对招聘人员留到面试确认的条件",
         }]
-
-    # 确保每个问题有完整字段
-    for q in questions:
-        if "question_type" not in q:
-            q["question_type"] = "technical"
-        if "purpose" not in q:
-            q["purpose"] = "评估候选人能力"
-
+    if not questions:
+        skills = "、".join((jd_profile.get("required_skills") or [])[:3]) or "这个岗位"
+        questions.append({
+            "question_type": "technical",
+            "question": f"请介绍一次与{skills}相关的经历，你具体做了什么？",
+            "purpose": "了解候选人的实际经验",
+        })
     return questions
 
 
@@ -141,6 +148,9 @@ def _build_question_prompt(
     lines.append(f"技术要求: {', '.join(jd_profile.get('technical_requirements', []))}")
     if jd_profile.get('soft_skills'):
         lines.append(f"软技能要求: {', '.join(jd_profile.get('soft_skills', []))}")
+
+    if jd_profile.get("interview_checks"):
+        lines.append(f"招聘人员指定的面试确认项（不计入初筛）: {'、'.join(jd_profile['interview_checks'])}")
 
     # 候选人信息
     lines.append("")

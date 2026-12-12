@@ -260,6 +260,13 @@ export default function InterviewWorkspace({ jobId, candidateId, returnThreadId 
           </LoadingButton>
         </div>
 
+        {!!job?.jd_profile?.interview_checks?.length && (
+          <div className="mb-5 rounded-2xl bg-blue-50 px-5 py-3 text-sm leading-6 text-slate-700">
+            <p className="font-semibold text-blue-800">本岗位需要当面确认</p>
+            <p className="break-words">{job.jd_profile.interview_checks.join("、")}</p>
+            <p className="text-xs text-slate-500">这些条件留给面试时追问。请结合候选人的回答记录证据。</p>
+          </div>
+        )}
         {questions.length > 0 ? (
           <div className="question-stack">
             {questions.map((question, index) => (

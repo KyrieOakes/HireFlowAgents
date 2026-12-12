@@ -59,6 +59,8 @@ export interface EvaluationCandidate {
 }
 
 export interface EvaluationCase {
+  // 仅在独立复查快照与原实验逐项一致时，由只读接口补充入围编号。
+  reviewed_ids?: string[];
   case_id: string;
   job_id: string;
   title: string;

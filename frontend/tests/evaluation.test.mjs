@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import {
-  caseStats, exampleFor, filterReviews, initialFilters, percent, validDashboard,
+  caseStats, exampleFor, filterReviews, initialFilters, percent, validDashboard, withScreeningResults,
 } from "../utils/evaluation.ts";
 
 const data = JSON.parse(readFileSync(new URL("../../evaluation/published/dashboard.json", import.meta.url), "utf8"));
@@ -69,4 +70,24 @@ test("旧快照仍可浏览，无引用明细时不假设分母", () => {
   delete copy.comparison.score_example;
   assert.equal(validDashboard(copy), true);
   assert.equal(exampleFor(copy, "missing_as_negative").verdict, "unsupported");
+});
+
+test("复查实验只展示同一份快照、相同人数且无重复编号的结果", () => {
+  const source = readFileSync(new URL("../../evaluation/published/dashboard.json", import.meta.url));
+  const sha = createHash("sha256").update(source).digest("hex");
+  const report = JSON.parse(readFileSync(new URL("../../evaluation/published/screening.json", import.meta.url), "utf8"));
+  const cases = data.dataset.cases;
+  const next = withScreeningResults(cases, sha, report);
+  assert.notEqual(next, cases);
+  assert.equal(next[1].reviewed_ids.length, 15);
+  assert.equal(caseStats(next[1]).kept, 0);
+  assert.equal(caseStats(next[1]).missed.filter(c => next[1].reviewed_ids.includes(c.candidate_id)).length, 3);
+  assert.equal(withScreeningResults(cases, "过时", report), cases);
+  const ids = report.recommended.semantic_recall;
+  ids[1] = ids[0];
+  assert.equal(withScreeningResults(cases, sha, report), cases);
+  ids[1] = "其他样例的编号";
+  assert.equal(withScreeningResults(cases, sha, report), cases);
+  ids.pop();
+  assert.equal(withScreeningResults(cases, sha, report), cases);
 });

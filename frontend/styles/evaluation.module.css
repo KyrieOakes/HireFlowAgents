@@ -236,3 +236,10 @@
   .exampleActions { gap: 9px; }
   .search { flex-basis: 100%; }
 }
+
+/* 用相同的样本和名额对照两次初筛，切换时保留读者选中的候选人。 */
+.passSwitch { flex: none; margin-left: auto; white-space: nowrap; }
+.detail .recovered { color: #175c48; background: #ebf9f1; border-radius: 11px; padding: 12px 16px; margin-top: 18px; font-size: 14px; }
+@media (max-width: 760px) {
+  .passSwitch { margin-top: 10px; }
+}

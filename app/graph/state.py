@@ -37,6 +37,8 @@ class HiringState(TypedDict):
     total_candidates: int
     # prescreened_count: 关键词粗筛阶段进入候选池的人数
     prescreened_count: int
+    # 保留本轮初筛与纯关键词的差异，避免恢复任务时拿新简历重算旧名单。
+    screening: Dict[str, Any]
 
     # ---- 简历相关 ----
     # resume_texts: 上传的简历文本列表, 每个元素包含 candidate_id, text, filename

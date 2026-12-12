@@ -99,3 +99,17 @@ export function validDashboard(data: EvaluationDashboard) {
   const valid = citations.filter(item => item.valid).length;
   return review.citation_source_validity === (citations.length ? valid / citations.length : null);
 }
+
+/** 新的复查实验必须来自正在展示的快照，不能串用样本、重复入围或扩大名额。 */
+export function withScreeningResults(cases: EvaluationCase[], expectedHash: string, result: unknown): EvaluationCase[] {
+  const record = result as { source_sha256?: string; recommended?: Record<string, unknown> } | null;
+  const entries = record?.recommended;
+  if (!entries || record?.source_sha256 !== expectedHash || Object.keys(entries).length !== cases.length) return cases;
+  const valid = cases.every(item => {
+    const ids = entries[item.case_id];
+    const known = new Set(item.candidates.map(person => person.candidate_id));
+    return Array.isArray(ids) && ids.length === caseStats(item).pool && ids.length === new Set(ids).size
+      && ids.every(id => typeof id === "string" && known.has(id));
+  });
+  return valid ? cases.map(item => ({ ...item, reviewed_ids: entries[item.case_id] as string[] })) : cases;
+}

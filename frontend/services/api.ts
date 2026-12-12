@@ -19,6 +19,8 @@ import type {
   WorkflowResumeAction,
 } from "@/types";
 
+import type { Confirmation, Criterion, Draft, Impact, Option, ScreenAdvice, ScreenChoice, ScreenPlan } from "@/types/selection";
+
 // --- 配置 ---
 // NEXT_PUBLIC_API_BASE_URL 从环境变量读取，默认指向本地后端
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
@@ -29,12 +31,16 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${BASE_URL}${path}`;
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
+    headers: options?.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
     ...options,
   });
   if (!res.ok) {
     const detail = await res.json().then((d) => d.detail).catch(() => `${res.status} ${res.statusText}`);
-    throw new Error(typeof detail === "string" ? detail : `${res.status} 请求失败`);
+    if (Array.isArray(detail)) {
+      const message = String(detail[0]?.msg || "").replace(/^Value error, /, "");
+      throw new Error(/[\u4e00-\u9fff]/.test(message) ? message : "请检查输入内容是否完整、长度是否合适。");
+    }
+    throw new Error(typeof detail === "string" ? detail : "请求未完成，请稍后重试。");
   }
   return res.json();
 }
@@ -53,6 +59,43 @@ export async function uploadJob(jdText: string, title?: string): Promise<{ job_i
   return request("/jobs/upload", {
     method: "POST",
     body: JSON.stringify({ jd_text: jdText, title }),
+  });
+}
+
+/** 文件只用于识别。边界由浏览器按 FormData 自动生成。 */
+export function extractJob(file: File, signal: AbortSignal) {
+  const body = new FormData();
+  body.append("file", file);
+  return request<{ text: string; pages: number; ocr_pages: number[] }>("/jobs/extract", { method: "POST", body, signal });
+}
+
+/** 草稿仅用于对比。保存选中版本才会产生岗位。 */
+export function previewJob(title: string, jd_text: string, signal: AbortSignal) {
+  return request<Draft>("/jobs/preview", { method: "POST", body: JSON.stringify({ title, jd_text }), signal });
+}
+
+/** 用户改过整理稿后用本地规则重新核对技术词，不产生第二次模型调用。 */
+export function checkEditedDraft(title: string, jd_text: string, draft: Draft, signal: AbortSignal) {
+  const { revised_text, profile } = draft;
+  return request<Option[]>("/jobs/options", {
+    method: "POST", body: JSON.stringify({ title, jd_text, revised_text, profile }), signal,
+  });
+}
+
+/** 只在最后一步创建岗位，未采用的建议不会作为条件提交。 */
+export function confirmJob(input: Confirmation) {
+  return request<Job>("/jobs/confirm", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** 调整已有岗位，已结束的匹配结果不会因此重算。 */
+export function updateCriteria(jobId: string, criteria: Criterion[]) {
+  return request<Job>(`/jobs/${jobId}/criteria`, { method: "PATCH", body: JSON.stringify({ criteria }) });
+}
+
+/** 初次只取统计。主动展开时才请求状态变化的名单，不会启动一次真实匹配。 */
+export function previewImpact(criteria: Criterion[], initial_required: string[], include_changes: boolean, signal: AbortSignal) {
+  return request<Impact>("/jobs/impact", {
+    method: "POST", body: JSON.stringify({ criteria, initial_required, include_changes }), signal,
   });
 }
 
@@ -150,14 +193,26 @@ export async function updateCandidateName(
 // 匹配 API
 // ================================================================
 
+/** 初筛预览无需调用模型，AI 复查则由 HR 单独操作。 */
+export function previewScreening(job_id: string, limit: number, signal: AbortSignal) {
+  return request<ScreenPlan>("/workflow/screening", { method: "POST", body: JSON.stringify({ job_id, limit }), signal });
+}
+
+export function reviewScreening(job_id: string, limit: number, fingerprint: string, signal: AbortSignal) {
+  return request<ScreenAdvice>("/workflow/screening/ai", {
+    method: "POST", body: JSON.stringify({ job_id, limit, fingerprint }), signal,
+  });
+}
+
 /** 启动 LangGraph 主匹配流程，并运行到证据审核或最终排名审核中断点。 */
 export async function startMatchingWorkflow(
   jobId: string,
   limit: number = 0,
+  choice?: ScreenChoice,
 ): Promise<WorkflowStartResponse> {
   return request("/workflow/run", {
     method: "POST",
-    body: JSON.stringify({ job_id: jobId, limit }),
+    body: JSON.stringify({ job_id: jobId, limit, ...choice }),
   });
 }
 
@@ -292,10 +347,10 @@ export async function getInterviewEvaluation(
   job_id: string;
   candidate_id: string;
   feedback_text: string;
-  evaluation: InterviewEvaluation;
-  final_recommendation: string;
+  evaluation: InterviewEvaluation | null;
+  final_recommendation: string | null;
 }> {
-  return request(`/jobs/${jobId}/candidates/${candidateId}/evaluation`);
+  return request(`/jobs/${jobId}/candidates/${candidateId}/evaluation?allow_empty=true`);
 }
 
 /** 生成 HR 邮件草稿 */

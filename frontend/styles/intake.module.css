@@ -1,0 +1,112 @@
+/* 创建岗位和复查名单沿用工作台的圆角、蓝色按钮和白色弹窗，样式仅作用于本模块。 */
+.body { --pad: 25px; --quiet: #626d7c; --wash: #f4f6fa; --soft: #eef5ff; padding: 21px var(--pad) 0; outline: none; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.body > * + * { margin-top: 17px; }
+.body :is(button, a, summary, select):focus-visible { outline: 3px solid #0768dc72; outline-offset: 2px; }
+.body small, .hint { font-size: 13px; line-height: 1.65; color: var(--quiet); font-weight: 400; }
+.body h3 { font-size: 18px; font-weight: 630; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.body h4, .label, .body b { font-weight: 570; }
+.body textarea { line-height: 1.8; resize: vertical; }
+.steps, .steps li, .steps span, .between, .actions, .add, .drop, .condition, .suggestions, .attachment, .copy h4 {
+  display: flex; align-items: center; gap: 10px;
+}
+.between, .condition, .attachment, .breakdown > div { justify-content: space-between; }
+.between, .actions, .suggestions, .attachment { flex-wrap: wrap; }
+.steps { padding-bottom: 17px; border-bottom: 1px solid var(--line); gap: 0; }
+.steps li { color: var(--quiet); font-size: 13px; gap: 7px; white-space: nowrap; }
+.steps li + li:before { content: ""; width: clamp(14px, 4vw, 57px); height: 1px; background: #dbe1ea; margin-inline: 9px 2px; }
+.steps span { width: 22px; height: 22px; justify-content: center; border-radius: 50%; background: #f0f2f6; font-size: 12px; }
+.steps li[aria-current] { color: var(--blue); font-weight: 600; }
+.steps li[aria-current] span { background: var(--blue); color: white; }
+.label { display: block; }
+.label :is(input, textarea) { display: block; margin-top: 7px; font-weight: 400; font-size: 15px; }
+.label small { margin-left: 6px; }
+.drop { width: 100%; justify-content: center; padding: 16px; border: 1px dashed #a0bfe8; border-radius: 15px; color: #095bbc; background: #f4f9ff; font-weight: 550; gap: 14px; text-align: left; }
+.drop:hover, .drop[data-drag=true] { border-color: var(--blue); background: #e8f2ff; }
+.drop small, .condition small, .breakdown small { display: block; margin-top: 2px; }
+.attachment a { color: var(--blue); word-break: break-all; }
+.photo { border-radius: 14px; border: 1px solid var(--line); background: var(--wash); display: grid; align-items: center; max-height: 310px; overflow: auto; }
+.photo img { width: 100%; max-height: 300px; object-fit: contain; }
+.pair, .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.copy { background: var(--wash); padding: 18px; display: flex; flex-direction: column; border: 1px solid transparent; border-radius: 17px; gap: 14px; }
+.copy[data-revised] { background: #f3f8ff; border-color: #c5defd; }
+.copy[data-revised] h4, .copy h4 svg { color: #0759bc; }
+.copy h4 { gap: 6px; font-size: 15px; }
+.copy h4 small { margin-left: auto; }
+.copy p, .copy textarea { height: clamp(166px, 29vh, 330px); overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.85; }
+.copy textarea { background: transparent; border-radius: 6px; resize: none; padding: 0 3px; }
+.copy button { margin-top: auto; align-self: flex-start; }
+.suggestions button, .suggest { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 9px; background: #edf4ff; color: #29588c; }
+.suggestions button { display: inline-flex; align-items: center; gap: 4px; background: #f4f8ff; border: 1px solid #c8ddfa; font-size: 13px; padding: 4px 10px; border-radius: 15px; }
+.suggestions button:hover { border-color: var(--blue); }
+.suggestions button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: white; }
+.suggestions small { width: 100%; }
+.columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.condition { min-height: 57px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.condition > div { overflow-wrap: anywhere; }
+.condition select { width: 114px; flex: none; background-color: white; border-radius: 11px; font-size: 14px; padding: 7px 9px; border: 1px solid #d8dfe8; }
+.condition select[data-level=required] { color: #075bc2; border-color: #b5d2f7; background-color: #f5f9ff; }
+.condition select[data-level=off] { color: var(--quiet); }
+.suggest { margin-left: 7px; color: #894c0d; background: #fff3de; }
+.add { margin-top: 15px; }
+.add input { min-width: 0; }
+.stick { position: sticky; top: 81px; }
+.stick > p { margin-top: 12px; }
+.impact { background: var(--soft); color: #283f61; padding: 18px; border-radius: 17px; font-size: 13px; }
+.impact h3 { font-size: 16px; }
+.impact p { margin-top: 10px; }
+.numbers { display: grid; grid-template-columns: 1fr 1fr 1.12fr; font-size: 13px; margin: 14px 0; }
+.numbers strong { display: block; color: #0f396d; font-weight: 640; font-size: 27px; letter-spacing: -.025em; line-height: 1.45; }
+.changes { margin-top: 12px; }
+.affected { max-height: 21vh; overflow: auto; margin-top: 8px; border-radius: 10px; background: #ffffffba; }
+.changes .text-action { font-size: 13px; }
+.affected > div { padding: 8px 12px; display: flex; justify-content: space-between; gap: 3px 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.affected > div + div { border-top: 1px solid var(--line); }
+.affected small + small { width: 100%; }
+.breakdown { margin-top: 13px; border-top: 1px solid #d4e3f8; padding-top: 11px; }
+.breakdown summary { cursor: pointer; color: var(--blue); font-weight: 550; }
+.breakdown > div { padding-top: 10px; overflow-wrap: anywhere; }
+.breakdown[open] { max-height: 33vh; overflow: auto; }
+.foot { margin: 21px calc(-1 * var(--pad)) 0; padding: 15px var(--pad); border-top: 1px solid var(--line); background: #fffffffa; backdrop-filter: blur(18px); position: sticky; bottom: 0; z-index: 2; }
+.foot p[role=alert], .error { margin-bottom: 10px; color: #b0223a; font-size: 14px; overflow-wrap: anywhere; }
+@media(max-height:780px) {
+  .body { padding-top: 16px; } .body > * + * { margin-top: 13px; }
+  .steps { padding-bottom: 12px; } .foot { padding-block: 12px; }
+}
+@media(max-width:720px) {
+  .body { --pad: 16px; }
+  .pair, .columns { grid-template-columns: 1fr; gap: 14px; }
+  .steps li + li:before { width: 8px; margin-inline: 0; } .steps { justify-content: space-between; }
+  .steps li { gap: 4px; font-size: 12px; }
+  .steps span { width: 18px; height: 18px; }
+  .foot .actions { gap: 6px; } .foot .actions button { padding-inline: 9px; font-size: 13px; }
+  .stick { position: static; }
+}
+
+/* 名单复查的列表独立滚动，固定显示本次会交换的名额。 */
+.assist { padding: 11px 15px; font-size: 13px; color: #244f86; border-radius: 12px; background: var(--soft); }
+.filters { flex-wrap: wrap; }
+.filters button { white-space: nowrap; }
+.body .search { max-width: 203px; }
+.rows { min-height: 130px; max-height: min(45vh, 466px); overflow: auto; border-block: 1px solid var(--line); overscroll-behavior: contain; }
+.row { display: grid; grid-template-columns: minmax(105px, .8fr) minmax(0, 3fr) auto; align-items: start; gap: 16px; padding: 15px 10px; overflow-wrap: anywhere; }
+.row + .row { border-top: 1px solid var(--line); }
+.row[data-pinned=true] { background: #f4f9ff; }
+.person b { font-size: 15px; }
+.person span { display: block; width: fit-content; color: #245795; background: #edf4ff; border-radius: 8px; padding: 2px 7px; margin-top: 5px; font-size: 12px; }
+.row blockquote { margin-top: 7px; background: var(--wash); padding: 9px 12px; font-size: 13px; border-radius: 10px; color: #4d5868; white-space: pre-wrap; }
+.row button { font-size: 13px; }
+.reason { color: #0758b6; margin-top: 6px; }
+.effect { min-width: 0; flex: 1 1 240px; max-height: 115px; overflow: auto; overflow-wrap: anywhere; }
+.effect small { display: block; }
+.rows + .foot { margin-top: 0; border-top: none; }
+@media(max-width:680px) {
+  .row { grid-template-columns: 1fr auto; }
+  .row > div:nth-child(2) { grid-row: 2; grid-column: span 2; }
+  .person span { display: inline; margin-left: 6px; }
+  .body .search { max-width: none; }
+}
+
+/* 同一行内区分原文线索、否定表述和模型建议，避免都挤在一句话里。 */
+.row small { display: block; margin-top: 2px; }
+.row small.why { color: #285e9b; }
+.row small.negative { color: #8d4807; }

@@ -16,7 +16,7 @@ interface Props {
   candidateNames: Record<string, string>;
   currentId?: string;
   threadId: string;
-  stats: Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned">;
+  stats: Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned" | "screening">;
   message: string;
   loading: boolean;
   onResolve: (action: AgentInterventionAction) => void;
@@ -214,6 +214,16 @@ export default function AgentTracePanel(props: Props) {
     </button>
     <Modal open={open} onClose={() => setOpen(false)} title="匹配过程与证据记录" maxWidthClass={s.dialog}>
       <Pipeline stats={stats} />
+      {stats.screening && (!!stats.screening.added.length || !!stats.screening.pinned.length) &&
+        <details className="shrink-0 border-b border-slate-100 px-6 py-3 text-sm">
+          <summary className="cursor-pointer font-medium text-indigo-800">
+            初筛复查 · 比纯关键词新增 {stats.screening.added.length} 人 · 人工补看 {stats.screening.pinned.length} 人
+          </summary>
+          <div className="mt-2 max-h-28 space-y-1 overflow-auto text-slate-600">
+            {([["新增入围", stats.screening.added], ["让出名额", stats.screening.displaced], ["人工补看", stats.screening.pinned]] as const)
+              .map(([text, ids]) => ids.length ? <p key={text}>{text} · {ids.map(id => props.candidateNames[id] || id).join("、")}</p> : null)}
+          </div>
+        </details>}
       {pending && <ReviewActions {...props} onResolve={action => { setOpen(false); onResolve(action); }} />}
       {runs.length ? <TraceBrowser {...props} /> :
         <p role="status" className={s.empty}>{loading ? "正在生成检索记录…" : "本轮暂无候选人检索记录。"}</p>}
