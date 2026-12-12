@@ -23,8 +23,14 @@ export function profileOptions(profile: JDProfile): Option[] {
 }
 
 /** 人工补看会占用本轮名额。弹窗里先展示受影响的人，提交时仍由服务端验证。 */
-export function selectionFor(plan: Pick<ScreenPlan, "budget" | "recommended">, pinned: string[]) {
+export function selectionFor(plan: Pick<ScreenPlan, "budget" | "recommended" | "one_per_resume" | "duplicate_groups">, pinned: string[]) {
   const fixed = new Set(pinned);
+  // 同组换人时，优先让同一份正文的另一条记录让出名额，其余人员不变。
+  if (plan.one_per_resume) {
+    for (const group of plan.duplicate_groups || []) {
+      if (group.some(id => fixed.has(id))) group.forEach(id => fixed.add(id));
+    }
+  }
   return new Set([...pinned, ...plan.recommended.filter(id => !fixed.has(id))].slice(0, plan.budget));
 }
 

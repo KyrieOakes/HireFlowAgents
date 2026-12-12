@@ -110,3 +110,26 @@
 .row small { display: block; margin-top: 2px; }
 .row small.why { color: #285e9b; }
 .row small.negative { color: #8d4807; }
+
+/* 仅当相同的正文可能重复占位时提醒，不会自动合并候选人。 */
+.sameBody { display:flex; gap:5px 16px; flex-wrap:wrap; align-items:center; color:#555e70; padding:12px 15px; background:#f4f6fa; font-size:13px; border-radius:13px; }
+.sameBody label { display:flex; gap:8px; align-items:center; font-weight:550; color:var(--ink); cursor:pointer; font-size:14px; }
+.sameBody input { width:16px; height:16px; accent-color:var(--blue); }
+.sameBody summary { color:var(--blue); cursor:pointer; }
+.sameBody details[open] { width:100%; }
+.sameBody details p { padding-top:5px; }
+
+
+/* 初筛在同一窗口里比较覆盖范围与成本。名单内部可滚动，确认按钮保持可见。 */
+.cap { display:flex; gap:9px; align-items:center; font-size:14px; color:#384457; }
+.cap select { background:white; color:var(--ink); padding:6px 10px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+.caution { color:#81560d; font-size:13px; }
+.screening .assist button { display:inline-flex; align-items:center; gap:6px; font-weight:550; }
+.screening .assist { padding-block:8px; }
+.screening .sameBody { padding-block:10px; gap:6px 12px; }
+.screening .cap { gap:7px; }
+@media (min-width:1024px) and (max-height:825px) {
+  .screening > * + * { margin-top:11px; }
+  .screening .rows { max-height:35vh; }
+  .screening .rows + .foot { margin-top:0; }
+}

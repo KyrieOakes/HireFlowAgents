@@ -333,7 +333,7 @@ async def human_review_node(state: HiringState) -> Dict[str, Any]:
 
     流程暂停后, 前端/API 可以调用 resume 继续:
     - approve:  确认 shortlist, 进入面试流程
-    - reject:   驳回, 要求重新匹配
+    - reject:   兼容旧请求，停留在审核，不再触发付费重算
     - modify:   手动调整候选人顺序
 
     interrupt 是 LangGraph 原生机制, 配合 PostgresSaver:
@@ -362,7 +362,7 @@ async def human_review_node(state: HiringState) -> Dict[str, Any]:
             }
             for i, c in enumerate(ranked)
         ],
-        "available_actions": ["approve_shortlist", "reject", "modify"],
+        "available_actions": ["approve_shortlist", "modify"],
     }
 
     # 暂停! 等待人工输入
@@ -385,8 +385,7 @@ async def human_review_node(state: HiringState) -> Dict[str, Any]:
             "selected_candidate_ids": human_decision.get("selected_candidate_ids", shortlist),
         }
     else:  # reject
-        # “驳回并重新评分”是正常的人工作流动作，不是系统错误。
-        # 如果写入 errors，后续即使审核通过，页面仍会误报旧错误。
+        # 旧客户端请求只重新进入待审核。新客户端在独立接口预览、核对并创建新名单。
         return {
             "human_review_status": "rejected",
             "selected_candidate_ids": [],

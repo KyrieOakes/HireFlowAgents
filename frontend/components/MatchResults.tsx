@@ -7,6 +7,9 @@ import { Avatar, Icon } from "@/components/Workspace";
 import { MatchDetailContent, type DetailView } from "@/components/ScoreBar";
 import { errorText } from "@/utils/displayZh";
 import Modal from "@/components/Modal";
+import { orderNames } from "@/utils/review";
+import type { AppliedReview } from "@/types/selection";
+import s from "@/styles/review.module.css";
 
 interface Props {
   jobId: string;
@@ -23,7 +26,12 @@ interface Props {
   busy: boolean;
   onToggle: (id: string) => void;
   onConfirm: () => void;
-  onReject: () => void;
+  review?: AppliedReview;
+  allRanked: string[];
+  groups: string[][];
+  onReview: () => void;
+  nextVersion: string;
+  onVersion: (id: string) => void;
 }
 
 /** 优先使用本轮工作流的证据。旧记录未返回明细时，才单独查询当前候选人。 */
@@ -57,7 +65,7 @@ function EvidencePanel({ jobId, id, result, ...reader }: {
 
 /** 宽屏并排比较，窄屏点选姓名后在弹窗核对，不改变勾选状态。 */
 export default function MatchResults({
-  jobId, threadId, names, ranked, results, selected, focusId, onFocusCandidate, pending, completed, busy, onToggle, onConfirm, onReject,
+  jobId, threadId, names, ranked, results, selected, focusId, onFocusCandidate, pending, completed, busy, onToggle, onConfirm, onReview, onVersion, nextVersion, review, allRanked, groups,
 }: Props) {
   const [view, setView] = useState<DetailView>("evidence");
   const [showModal, setShowModal] = useState(false);
@@ -65,6 +73,11 @@ export default function MatchResults({
   if (!active) return null;
   const activeId = active.candidate_id;
   const activeName = names[activeId] || activeId;
+  const displayed = new Set(allRanked);
+  const reserved = new Set(review?.excluded_ids || []);
+  const hidden = results.filter(row => !displayed.has(row.candidate_id) && !reserved.has(row.candidate_id) && row.total_score >= 65);
+  const repeated = groups.filter(group => group.filter(id => displayed.has(id)).length > 1).length;
+  const canReview = (pending || completed) && results.length > 0;
   const panel = <EvidencePanel key={activeId} jobId={jobId} id={activeId} name={activeName} view={view} onView={setView}
     result={results.find(r => r.candidate_id === activeId)} />;
 
@@ -86,8 +99,18 @@ export default function MatchResults({
       <section className="surface rank-list">
         <div className="surface-title">
           <h2>{completed ? "面试名单" : "候选人排名"} <small>{ranked.length} 人</small></h2>
-          <span className="hidden text-[13px] text-slate-500 lg:inline">↑ ↓ 切换候选人</span>
+          {canReview && <button className={s.entry} disabled={busy} onClick={onReview}>
+            全部评分 · 调整排名<Icon name="next" size={15} /></button>}
         </div>
+        {canReview && <div className={s.reviewNote}>
+          <span>已评分 {results.length} 人{review ? " · " + (review.priority === "total" ? "按总分排序" : orderNames[review.priority]) : ""}
+            {hidden.length > 0 && !review?.one_per_resume ? " · 另有 " + hidden.length + " 人达到建议线" : ""}</span>
+          {!!repeated && <button className={s.warning} disabled={busy} onClick={onReview}>{repeated} 组相同正文重复占位</button>}
+          {review?.parent_thread_id && <button disabled={busy} onClick={() => onVersion(review.parent_thread_id)}>
+            返回上一版
+          </button>}
+          {nextVersion && <button disabled={busy} onClick={() => onVersion(nextVersion)}>查看下一版</button>}
+        </div>}
         <div className="rank-rows">
           {ranked.map((candidate, i) => {
             const id = candidate.candidate_id;
@@ -107,7 +130,7 @@ export default function MatchResults({
                   <span className="rank-number">{candidate.rank || i + 1}</span>
                   <Avatar name={name} />
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate">{name}</b>
+                    <b className="block truncate">{name}{review?.added.includes(id) && <span className={s.badge}>新进入</span>}</b>
                     <small className="block truncate">{candidate.strengths?.[0] || candidate.summary || "查看详细评分"}</small>
                   </span>
                   <strong>{candidate.total_score}<small> 分</small></strong>
@@ -129,7 +152,7 @@ export default function MatchResults({
                 {selected.slice(0, 3).map(id => names[id] || id).join("、")}{selected.length > 3 && " 等"}
               </p>}
             </div>
-            <button className="text-sm text-slate-600 hover:underline" disabled={busy} onClick={onReject}>驳回并重新评分</button>
+            <span className="hidden text-xs text-slate-500 lg:inline">↑ ↓ 切换查看</span>
           </div>
           <button className="btn-solid w-full" disabled={busy || !selected.length} onClick={onConfirm}>
             {busy ? "正在提交…" : "确认面试名单"}<Icon name="arrow" />

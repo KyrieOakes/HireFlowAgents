@@ -25,6 +25,8 @@ from app.services.llm_service import call_llm_async, call_llm_structured
 from app.schemas.match_schema import MatchResult, DimensionScores
 from app.utils.config import settings
 from app.services.scoring import normalize_match_result
+from app.services.skill_conditions import group_guidance
+from app.services.screening import condition_report
 
 
 def _clip_text(value: Any, limit: int = 220) -> str:
@@ -104,6 +106,9 @@ async def match_candidate(
 - 正向六维满分合计90，系统按 正向和/90*100 + 风险扣分 计算总分并定级；total_score仅作原始参考
 - 每个分数给出理由(strengths/risks中)
 - 有evidence必须引用
+- “至少一门、任选其一、或”按一组备选条件处理，已满足任一项就不要因其他备选项缺失扣分
+- 加分项没有写只能少得相应加分，不能变成必备门槛；没有说明的经历写为“待核实”，不推断为“不会”
+- 没有年限要求时，不因年限短直接扣风险分；关注实际承担的工作和项目证据
 - 不编造信息
 - 输出必须简洁: strengths最多3条, risks最多3条, evidence最多3条, summary不超过60字
 - 不要复述完整简历, 不要输出长段落
@@ -141,6 +146,27 @@ async def match_candidate(
             candidate_profile=candidate_profile,
             error=str(exc),
         )
+
+
+def _scoring_evidence(evidence: list[dict]) -> list[dict]:
+    """同样最多送三段，先给不同维度各留一个位置，再按原顺序补足。"""
+    seen, dimensions = set(), set()
+    diverse, extra = [], []
+    for item in evidence:
+        if not isinstance(item, dict):
+            continue
+        # 提示中只放前 260 字，截断后相同的段落无需重复消耗名额。
+        key = _clip_text(item.get("text"), 260)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        dimension = str(item.get("dimension") or "")
+        if dimension and dimension not in dimensions:
+            dimensions.add(dimension)
+            diverse.append(item)
+        else:
+            extra.append(item)
+    return (diverse + extra)[:3]
 
 
 def _build_match_prompt(
@@ -189,6 +215,11 @@ def _build_match_prompt(
     lines.append(f"  技术要求: {', '.join(_take_list(jd_profile.get('technical_requirements', []), 10))}")
     lines.append(f"  软技能: {', '.join(_take_list(jd_profile.get('soft_skills', []), 5))}")
 
+    # 对长句中的组合条件显式提示，避免把“至少一门语言”打成五项缺口。
+    criteria = _take_list(jd_profile.get("required_skills"), 12) + _take_list(jd_profile.get("preferred_skills"), 8)
+    for note in group_guidance(criteria):
+        lines.append(f"  条件读法: {note}")
+
     # 候选人信息
     lines.append("")
     lines.append("=" * 50)
@@ -222,7 +253,7 @@ def _build_match_prompt(
         lines.append("")
         lines.append("=" * 50)
         lines.append("来自简历的RAG证据 (请引用这些证据支撑你的评分):")
-        for i, ev in enumerate(_take_list(evidence_list, 3)):
+        for i, ev in enumerate(_scoring_evidence(evidence_list)):
             lines.append(f"  证据{i+1}: {_clip_text(ev.get('text', ''), 260)}")
             lines.append(f"    来源: {ev.get('source', '未知')}")
 
@@ -240,9 +271,13 @@ def _score_skill_overlap(required: List[str], candidate_skills: List[str], max_s
     """
     if not required:
         return max_score * 0.5
-    normalized_skills = " ".join(candidate_skills).lower()
-    matched = sum(1 for skill in required if str(skill).lower() in normalized_skills)
-    return round(max_score * matched / max(len(required), 1), 1)
+    # 兜底只使用已有技能标签，复用初筛的任选、边界和别名判断，JavaScript 不能算作 Java。
+    labels = list(dict.fromkeys(str(skill).strip() for skill in required if skill))
+    if not labels:
+        return max_score * 0.5
+    counts = condition_report(labels, set(labels), [({"skills": candidate_skills}, "")])["conditions"]
+    matched = sum(counts[label]["found"] for label in labels)
+    return round(max_score * matched / len(labels), 1)
 
 
 def _estimate_years(candidate_profile: Dict[str, Any]) -> float:

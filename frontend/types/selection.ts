@@ -39,6 +39,7 @@ export interface ScreenRow {
   candidate_id: string;
   name: string;
   matched: string[];
+  matched_clues?: string[];
   extra_matches: string[];
   negative: string[];
   reason: string;
@@ -53,7 +54,12 @@ export interface ScreenRow {
 }
 export interface ScreenPlan {
   budget: number;
+  default_budget: number;
+  scoring_limit?: number | null;
   total: number;
+  duplicate_groups?: string[][];
+  one_per_resume?: boolean;
+  condition_notes?: string[];
   has_conditions: boolean;
   model_mode: "local" | "cloud";
   recommended: string[];
@@ -62,8 +68,28 @@ export interface ScreenPlan {
   added: string[];
   displaced: string[];
 }
-export interface ScreenChoice { pinned_ids: string[]; fingerprint: string }
+export interface ScreenChoice { pinned_ids: string[]; fingerprint: string; one_per_resume?: boolean; scoring_limit?: number }
 export interface ScreenAdvice {
   reviewed: string[];
   suggestions: { candidate_id: string; excerpt: string; reason: string }[];
+}
+
+// 调整排名使用当前批次的评分。请求中不传分数，后端会对照自己保留的完整评分复算名单。
+export type OrderPriority = "total" | "technical_skills" | "project_relevance" | "experience";
+export interface ReviewRule {
+  priority: OrderPriority;
+  one_per_resume: boolean;
+  excluded_ids: string[];
+}
+export interface ReviewRequest extends ReviewRule {
+  source_status: "completed" | "pending_review";
+  limit: number;
+  expected_ids: string[];
+  draft_ids: string[];
+}
+export interface AppliedReview extends ReviewRule {
+  parent_thread_id: string;
+  draft_ids?: string[] | null;
+  added: string[];
+  displaced: string[];
 }

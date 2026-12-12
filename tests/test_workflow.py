@@ -100,7 +100,7 @@ def test_workflow_reuses_profiles_interrupts_and_resumes():
             "app.graph.nodes.batch_match_candidates",
             new_callable=AsyncMock,
             return_value=[match_result],
-        ), patch(
+        ) as score_mock, patch(
             "app.graph.nodes.rank_candidates",
             new_callable=AsyncMock,
             return_value=ranking_result,
@@ -113,13 +113,14 @@ def test_workflow_reuses_profiles_interrupts_and_resumes():
             assert paused["ranking_results"]["shortlist"] == ["C-1"]
             assert paused["__interrupt__"][0].value["status"] == "pending_review"
 
-            # 驳回属于正常人工动作：工作流重新评分后再次暂停，但不能污染 errors。
+            # 旧图的驳回指令只能再次等待确认，不额外评分，也不污染 errors。
             reranked = await workflow.ainvoke(
                 Command(resume={"action": "reject", "selected_candidate_ids": []}),
                 config,
             )
             assert reranked["__interrupt__"][0].value["status"] == "pending_review"
             assert reranked["errors"] == []
+            score_mock.assert_awaited_once()
 
             completed = await workflow.ainvoke(
                 Command(

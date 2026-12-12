@@ -42,13 +42,20 @@ async def review_borderline(jd: dict, plan: dict, texts: dict[str, str]) -> dict
     rows = [row for row in plan["rows"] if not row["included"]]
     rows.sort(key=lambda row: (not row["original"], not row["tied"]))
     samples, ids = {}, {}
+    # 已选“相同正文只占一个名额”时，不为相同的输入再次付费。
+    groups = plan.get("duplicate_groups", []) if plan.get("one_per_resume") else []
+    same = {cid: group[0] for group in groups for cid in group}
+    seen = {same.get(cid, cid) for cid in plan.get("recommended", [])}
     for row in rows:
         cid = row["candidate_id"]
+        if same.get(cid, cid) in seen:
+            continue
         source = _context(texts.get(cid, ""), row["name"])
         if not source:
             continue
         ref = f"R{len(ids)+1}"
         samples[ref], ids[ref] = source, cid
+        seen.add(same.get(cid, cid))
         if len(samples) == MAX_REVIEW:
             break
     if not samples:

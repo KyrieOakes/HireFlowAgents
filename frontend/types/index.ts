@@ -99,6 +99,7 @@ export interface DimensionScores {
 
 /** 匹配结果 */
 export interface MatchResult {
+  output_source?: string;
   candidate_id: string;
   total_score: number;
   dimension_scores: DimensionScores;
@@ -190,7 +191,6 @@ export type WorkflowStatus =
 export type WorkflowResumeAction =
   | AgentInterventionAction
   | "approve_shortlist"
-  | "reject"
   | "modify";
 
 /** LangGraph 启动、恢复和状态查询共用的响应结构。 */
@@ -202,10 +202,11 @@ export interface WorkflowResponse {
   limit?: number;
   total_in_db?: number;
   prescreened?: number;
-  screening?: { added: string[]; displaced: string[]; pinned: string[]; fingerprint: string } | null;
+  screening?: { scoring_limit?: number | null; duplicate_groups?: string[][]; one_per_resume?: boolean; added: string[]; displaced: string[]; pinned: string[]; fingerprint: string } | null;
   llm_scored?: number;
   returned?: number;
   ranking?: {
+    review?: import("./selection").AppliedReview;
     ranked_candidates?: RankedCandidate[];
     shortlist?: string[];
   };

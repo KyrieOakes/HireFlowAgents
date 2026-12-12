@@ -95,14 +95,14 @@ def build_workflow(checkpointer: Any) -> Any:
     workflow.add_edge("match_agent", "ranking_agent")
     workflow.add_edge("ranking_agent", "human_review")
 
-    # human_review 后的条件路由: 批准→结束, 驳回→重新匹配
+    # human_review 后的条件路由: 批准→结束, 旧版驳回→留在审核
     workflow.add_conditional_edges(
         "human_review",
         _check_review_result,
         {
             "approved": END,           # 批准 → 进入面试流程(后续Phase)
             "modified": END,           # 修改后通过 → 同上
-            "rejected": "match_agent", # 驳回 → 重新匹配
+            "rejected": "human_review",  # 兼容旧决定，绝不重复调用评分模型
             "error": "error_handler",  # 错误 → 错误处理
         },
     )
@@ -203,7 +203,7 @@ def _check_review_result(state: HiringState) -> str:
     返回:
         "approved": 审核通过 → 进入面试
         "modified": 修改后通过
-        "rejected": 驳回 → 回到匹配
+        "rejected": 旧版驳回 → 回到人工审核
         "error": 出错
     """
     status = state.get("human_review_status", "")

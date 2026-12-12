@@ -6,6 +6,7 @@ LangGraph 招聘筛选主流程 API。
 POST /workflow/run                 → 创建后台匹配任务并立即返回 thread_id
 GET  /workflow/{thread_id}/events  → 通过 SSE 推送真实执行进度和最终结果
 POST /workflow/{thread_id}/resume  → 提交人工决定并从 checkpoint 恢复
+POST /workflow/{thread_id}/rerank → 复用分项和证据，生成独立的待确认名单
 GET  /workflow/{thread_id}/state   → 读取持久化状态，支持刷新页面后恢复
 """
 
@@ -25,7 +26,8 @@ from app.database.session import SessionLocal, get_db
 from app.graph.state import HiringState
 from app.services.matching_service import ensure_candidate_indexes
 from app.services.pre_screening import pre_screen_candidates
-from app.services.screening import review_pool
+from app.services.screening import duplicate_groups, pool_fingerprint, review_pool
+from app.services.review_ranking import ReviewOrder, review_state
 from app.agents.screening_review import review_borderline
 from app.utils.config import settings
 from app.services.workflow_progress import (
@@ -49,12 +51,15 @@ class WorkflowRunRequest(BaseModel):
     """
     启动数据库岗位筛选工作流的请求。
 
-    前端只传岗位 ID 和人数限制；后端会从 PostgreSQL 读取已经解析好的
+    前端只传岗位 ID、人数和复查选项，后端会从 PostgreSQL 读取已经解析好的
     JD 与候选人画像，避免把大段原始文本来回传输，也避免重复调用解析 Agent。
     """
 
     job_id: str
     limit: int = Field(default=0, ge=0)
+    # 显示人数与实际评分上限分开。可以少评，但不能借复查接口突破默认的评分预算。
+    scoring_limit: int | None = Field(default=None, ge=1)
+    one_per_resume: bool = False
     # 手动补看的人仍需参加完整证据和评分流程，不能直接加入面试名单。
     pinned_ids: list[str] = Field(default_factory=list, max_length=100)
     fingerprint: str | None = Field(default=None, min_length=64, max_length=64)
@@ -63,7 +68,7 @@ class WorkflowRunRequest(BaseModel):
 class ResumeRequest(BaseModel):
     """恢复工作流时提交的人工决定。"""
 
-    # 排名审核动作: approve_shortlist / reject / modify
+    # 排名审核用 approve_shortlist 或 modify。旧客户端的 reject 请求只会收到升级提示。
     # 证据介入动作: retry_agent / continue_with_warning / skip_failed / abort
     action: Literal[
         "approve_shortlist",
@@ -111,15 +116,18 @@ def _screen_inputs(request: WorkflowRunRequest, db: Session):
 
 def _make_plan(request: WorkflowRunRequest, jd: dict, profiles: list[dict], texts: dict) -> dict:
     """保留原始关键词对照，检查人工选择与当前岗位、候选池是否仍然相符。"""
-    budget = min(len(profiles), max(request.limit * 3, 15)) if request.limit else len(profiles)
+    default = min(len(profiles), max(request.limit * 3, 15)) if request.limit else len(profiles)
+    if request.scoring_limit is not None and (not request.limit or not request.limit <= request.scoring_limit <= default):
+        raise HTTPException(status_code=409, detail="评分上限不能小于显示人数或超过本次默认人数，请重新核对。")
+    budget = request.scoring_limit or default
     baseline = pre_screen_candidates(jd_profile=jd, candidates=profiles, top_k=budget)
     try:
-        plan = review_pool(jd, profiles, texts, baseline, request.pinned_ids)
+        plan = review_pool(jd, profiles, texts, baseline, request.pinned_ids, one_per_resume=request.one_per_resume)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     if (request.pinned_ids or request.fingerprint) and request.fingerprint != plan["fingerprint"]:
         raise HTTPException(status_code=409, detail="岗位或简历已更新，请重新打开初筛复查。")
-    return plan
+    return {**plan, "default_budget": default, "scoring_limit": request.scoring_limit}
 
 
 @router.post("/screening")
@@ -214,7 +222,8 @@ async def _prepare_initial_state(
         "prescreened_count": len(prescreened_profiles),
         "screening": {
             "added": plan["added"], "displaced": plan["displaced"], "pinned": request.pinned_ids,
-            "fingerprint": plan["fingerprint"],
+            "fingerprint": plan["fingerprint"], "scoring_limit": request.scoring_limit,
+            "duplicate_groups": plan["duplicate_groups"], "one_per_resume": request.one_per_resume,
         },
         # 已有结构化画像，Resume Agent 节点会识别并跳过重复解析。
         "resume_texts": [],
@@ -433,6 +442,8 @@ async def run_workflow(
 
     # 同一个请求只加载一次候选池。后台使用自己的会话重新核对已经确认的名单。
     job, profiles, records = _screen_inputs(request, db)
+    if (request.one_per_resume or request.scoring_limit is not None) and not request.fingerprint:
+        raise HTTPException(status_code=409, detail="请先预览并确认初筛名单。")
     if request.pinned_ids or request.fingerprint:
         texts = {k: v.resume_text or "" for k, v in records.items()}
         await asyncio.to_thread(_make_plan, request, job.jd_profile_json, profiles, texts)
@@ -492,6 +503,85 @@ async def stream_workflow_events(
     )
 
 
+def _review_material(values: dict, db: Session) -> dict:
+    """兼容旧任务。仅当材料指纹与当时一致才补算相同正文，不用今天的简历猜昨天的名单。"""
+    saved = values.get("screening") or {}
+    if ("duplicate_groups" in saved or not saved.get("fingerprint") or not values.get("match_results")
+            or not values.get("prescreened_count") or not values.get("job_id")):
+        return values
+    try:
+        job, profiles, records = _screen_inputs(WorkflowRunRequest(job_id=values["job_id"]), db)
+    except HTTPException:
+        return values
+    texts = {k: item.resume_text or "" for k, item in records.items()}
+    if pool_fingerprint(job.jd_profile_json, profiles, texts,
+                        values["prescreened_count"]) != saved["fingerprint"]:
+        return values
+    return {**values, "screening": {**saved, "duplicate_groups": duplicate_groups(texts), "one_per_resume": False}}
+
+
+def _check_resume(snapshot: Any, request: ResumeRequest) -> None:
+    """拒绝跨阶段操作、重复提交和越过排名直接添加候选人。旧版驳回不能再静默重跑模型。"""
+    if request.action == "reject":
+        raise HTTPException(status_code=409, detail="请刷新页面，使用「调整排名」先预览变化。尚未重新评分。")
+    status = _extract_snapshot_interrupt(snapshot).get("status")
+    if status == "pending_review" and request.action in ("approve_shortlist", "modify"):
+        rows = snapshot.values["ranking_results"]["ranked_candidates"]
+        allowed = {r["candidate_id"] for r in rows}
+        ids = request.selected_candidate_ids
+        if not ids or len(ids) != len(set(ids)) or not set(ids) <= allowed:
+            raise HTTPException(status_code=409, detail="请在本次排名内勾选面试人选。")
+        return
+    if status == "evidence_agent_needs_review" and request.action in (
+        "retry_agent", "continue_with_warning", "skip_failed", "abort"
+    ):
+        return
+    raise HTTPException(status_code=409, detail="本轮已处理或状态有变化，请刷新后再确认。")
+
+
+@router.post("/{thread_id}/rerank")
+async def rerank_workflow(thread_id: str, request: ReviewOrder, db: Session = Depends(get_db)):
+    """复用完整评分，新任务从人工审核处开始。保留原任务，即便原来已经确认过面试名单。"""
+    from app.graph.workflow import open_workflow
+
+    source_config = {"configurable": {"thread_id": thread_id}}
+    active = get_progress_tracker(thread_id)
+    if active and active.status in ("queued", "running"):
+        raise HTTPException(status_code=409, detail="原任务仍在处理，请稍后再调整排名。")
+    async with open_workflow() as workflow:
+        snapshot = await workflow.aget_state(source_config)
+        values = dict(snapshot.values or {})
+        if not values:
+            raise HTTPException(status_code=404, detail="没有找到这轮评分，请重新选择任务。")
+        finished = values.get("human_review_status") in {"approved", "modified"} and not snapshot.next
+        waiting = _extract_snapshot_interrupt(snapshot).get("status") == "pending_review"
+        if not (finished if request.source_status == "completed" else waiting) or not values.get("ranking_results"):
+            raise HTTPException(status_code=409, detail="原任务状态有变化，请恢复最新名单后再试。")
+        if not crud.get_job(db, values["job_id"]):
+            raise HTTPException(status_code=409, detail="原岗位已不存在。")
+        # 不读取简历原文来重新给分，只检查即将返回的候选人是否还存在。
+        from app.database.models import Candidate
+        visible = set(request.expected_ids)
+        existing = {cid for cid, in db.query(Candidate.candidate_id).filter(Candidate.candidate_id.in_(visible))}
+        if existing != visible:
+            raise HTTPException(status_code=409, detail="部分候选人记录已变化，请开始新匹配。")
+        values = _review_material(values, db)
+        new_id = f"hireflow-{values['job_id']}-{uuid4().hex}"
+        try:
+            state = review_state(values, thread_id, new_id, request)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+        # 写入一个独立检查点。下一步直接暂停在人工确认，不运行解析、检索、评分或模型解释。
+        new_config = {"configurable": {"thread_id": new_id}}
+        await workflow.aupdate_state(new_config, state, as_node="ranking_agent")
+        result = await workflow.ainvoke(None, new_config)
+        payload = _extract_interrupt_payload(result)
+        if payload.get("status") != "pending_review":
+            raise HTTPException(status_code=500, detail="暂时无法创建待确认名单，原任务已保留。")
+        return _build_workflow_response(result, new_id, payload)
+
+
 @router.post("/{thread_id}/resume", status_code=202)
 async def resume_workflow(
     thread_id: str,
@@ -508,6 +598,10 @@ async def resume_workflow(
             snapshot = await workflow.aget_state(thread_config)
             if not snapshot.values:
                 raise HTTPException(status_code=404, detail="没有找到该工作流")
+            _check_resume(snapshot, request)
+            active = get_progress_tracker(thread_id)
+            if active and active.status in ("queued", "running"):
+                raise HTTPException(status_code=409, detail="本轮决定正在处理，请稍后再试。")
             job_id = str(snapshot.values.get("job_id", ""))
 
         # 覆盖旧的已结束进度流；PostgreSQL checkpoint 本身不会被删除。
@@ -550,7 +644,9 @@ async def _execute_workflow_resume(thread_id: str, request: ResumeRequest) -> No
         )
         async with open_workflow() as workflow:
             result = await workflow.ainvoke(Command(resume=human_input), thread_config)
-        _save_match_results(db, result)
+        # 确认只改变人工名单，不允许旧轮次的已有分数覆盖之后匹配的业务记录。
+        if request.action not in ("approve_shortlist", "modify"):
+            _save_match_results(db, result)
         response = _build_workflow_response(
             values=result,
             thread_id=thread_id,
@@ -567,7 +663,7 @@ async def _execute_workflow_resume(thread_id: str, request: ResumeRequest) -> No
 
 
 @router.get("/{thread_id}/state")
-async def get_workflow_state(thread_id: str):
+async def get_workflow_state(thread_id: str, db: Session = Depends(get_db)):
     """读取 PostgreSQL checkpoint，供刷新页面后的前端恢复当前工作流。"""
     from app.graph.workflow import open_workflow
 
@@ -600,7 +696,7 @@ async def get_workflow_state(thread_id: str):
             }
 
         return _build_workflow_response(
-            values=values,
+            values=_review_material(values, db),
             thread_id=thread_id,
             interrupt_payload=_extract_snapshot_interrupt(snapshot),
             next_steps=list(snapshot.next or ()),

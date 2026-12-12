@@ -19,7 +19,7 @@ import type {
   WorkflowResumeAction,
 } from "@/types";
 
-import type { Confirmation, Criterion, Draft, Impact, Option, ScreenAdvice, ScreenChoice, ScreenPlan } from "@/types/selection";
+import type { Confirmation, Criterion, Draft, Impact, ReviewRequest, Option, ScreenAdvice, ScreenChoice, ScreenPlan } from "@/types/selection";
 
 // --- 配置 ---
 // NEXT_PUBLIC_API_BASE_URL 从环境变量读取，默认指向本地后端
@@ -194,13 +194,20 @@ export async function updateCandidateName(
 // ================================================================
 
 /** 初筛预览无需调用模型，AI 复查则由 HR 单独操作。 */
-export function previewScreening(job_id: string, limit: number, signal: AbortSignal) {
-  return request<ScreenPlan>("/workflow/screening", { method: "POST", body: JSON.stringify({ job_id, limit }), signal });
+export function previewScreening(job_id: string, limit: number, signal: AbortSignal, one_per_resume = false, scoring_limit?: number) {
+  return request<ScreenPlan>("/workflow/screening", { method: "POST", body: JSON.stringify({ job_id, limit, one_per_resume, scoring_limit }), signal });
 }
 
-export function reviewScreening(job_id: string, limit: number, fingerprint: string, signal: AbortSignal) {
+export function reviewScreening(job_id: string, limit: number, fingerprint: string, signal: AbortSignal, one_per_resume = false, scoring_limit?: number) {
   return request<ScreenAdvice>("/workflow/screening/ai", {
-    method: "POST", body: JSON.stringify({ job_id, limit, fingerprint }), signal,
+    method: "POST", body: JSON.stringify({ job_id, limit, fingerprint, one_per_resume, scoring_limit }), signal,
+  });
+}
+
+/** 人工调整只在已有打分中重排，直接返回待确认的新版本。 */
+export function reorderWorkflow(threadId: string, order: ReviewRequest) {
+  return request<WorkflowResponse>(`/workflow/${encodeURIComponent(threadId)}/rerank`, {
+    method: "POST", body: JSON.stringify(order),
   });
 }
 

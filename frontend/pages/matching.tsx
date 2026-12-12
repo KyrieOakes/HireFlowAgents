@@ -34,7 +34,9 @@ import MatchResults from "@/components/MatchResults";
 import { progressText } from "@/utils/displayZh";
 import JobComposer from "@/components/JobComposer";
 import ScreeningReview from "@/components/ScreeningReview";
-import type { ScreenChoice } from "@/types/selection";
+import type { AppliedReview, ScreenChoice } from "@/types/selection";
+import ReviewOrder from "@/components/ReviewOrder";
+import { scoredGroups } from "@/utils/review";
 import AgentTracePanel from "@/components/AgentTracePanel";
 import traceStyles from "@/styles/trace.module.css";
 
@@ -63,7 +65,13 @@ export default function MatchingPage() {
   const matchLock = useRef(false);        // 匹配防抖锁
   const [ranked, setRanked] = useState<RankedCandidate[]>([]);
   const [results, setResults] = useState<MatchResult[]>([]);
+  // 上方“开始新匹配”的人数可以随手改。复盘原排名时仍从原任务人数起步。
+  const [originalLimit, setOriginalLimit] = useState(5);
+  const [showOrder, setShowOrder] = useState(false);
+  const [review, setReview] = useState<AppliedReview>();
+  const [nextVersion, setNextVersion] = useState("");
   const [reviewingPool, setReviewingPool] = useState(false);
+  const [screenQuery, setScreenQuery] = useState("");
   const [adjusting, setAdjusting] = useState(false);
   const [elapsed, setElapsed] = useState(0);  // 匹配耗时计时器
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -82,7 +90,7 @@ export default function MatchingPage() {
   const [reviewCandidateIds, setReviewCandidateIds] = useState<string[]>([]);
   const [defaultShortlistIds, setDefaultShortlistIds] = useState<string[]>([]);
   // 三个数字分别展示粗排召回、LLM 精排和最终返回人数，方便验证两阶段排序真实发生。
-  const [pipelineStats, setPipelineStats] = useState<Pick<WorkflowResponse, "prescreened" | "llm_scored" | "returned" | "screening">>({});
+  const [pipelineStats, setPipelineStats] = useState<Pick<WorkflowResponse, "total_in_db" | "prescreened" | "llm_scored" | "returned" | "screening">>({});
   // 这个编号只决定查看对象，修改勾选仍由 reviewCandidateIds 单独处理。
   const [focusId, setFocusId] = useState("");
   // 选择岗位后只提示存在旧任务，由用户明确决定恢复还是开始新匹配。
@@ -171,7 +179,11 @@ export default function MatchingPage() {
   function resetWorkflowDisplay() {
     setRanked([]);
     setResults([]);
+    setReview(undefined);
+    setNextVersion("");
+    setShowOrder(false);
     setReviewingPool(false);
+    setScreenQuery("");
     setAdjusting(false);
     setAgentRuns([]);
     setAgentInterventions([]);
@@ -193,6 +205,7 @@ export default function MatchingPage() {
     setAgentInterventions(response.interventions || []);
     setAgentMessage(response.message || "");
     setPipelineStats({
+      total_in_db: response.total_in_db,
       screening: response.screening,
       prescreened: response.prescreened,
       llm_scored: response.llm_scored ?? response.match_results?.length,
@@ -202,6 +215,12 @@ export default function MatchingPage() {
     setResults(response.match_results || []);
     if (typeof response.limit === "number" && [0, 5, 10, 15].includes(response.limit)) setLimit(response.limit);
     const ranking = response.ranking;
+    setOriginalLimit(response.limit ?? 0);
+    setReview(ranking?.review);
+    // 只在本标签页记住最近查看的下一版编号，来回比对不必再次生成名单。
+    const parent = ranking?.review?.parent_thread_id;
+    if (parent) window.sessionStorage.setItem("hireflow-next:" + parent, response.thread_id);
+    setNextVersion(window.sessionStorage.getItem("hireflow-next:" + response.thread_id) || "");
     if (!ranking?.ranked_candidates) setRanked([]);
     if (ranking?.ranked_candidates) {
       setRanked(ranking.ranked_candidates);
@@ -210,13 +229,24 @@ export default function MatchingPage() {
       setReviewCandidateIds(
         response.status === "completed"
           ? response.selected_candidate_ids || []
-          : response.selected_candidate_ids?.length ? response.selected_candidate_ids : shortlist,
+          : response.selected_candidate_ids?.length ? response.selected_candidate_ids : ranking.review?.draft_ids ?? shortlist,
       );
     }
 
     if (response.errors?.length) {
       setError(response.errors.join("；"));
     }
+  }
+
+  /** 应用本地预览，不触发 SSE 或新评分。保留上一版的任务编号，可随时查看。 */
+  function showReordered(response: WorkflowResponse) {
+    setShowOrder(false);
+    setAdjusting(false);
+    setError(null);
+    setFocusId(response.ranking?.review?.added[0] || response.ranking?.ranked_candidates?.[0]?.candidate_id || "");
+    applyWorkflowResponse(response);
+    window.localStorage.setItem(`hireflow-workflow:${selectedJobId}`, response.thread_id);
+    window.scrollTo({ top: 0 });
   }
 
   /** 开始一次耗时的 LangGraph 请求，并启动页面计时器。 */
@@ -259,9 +289,10 @@ export default function MatchingPage() {
       return;
     }
     beginWorkflowRequest();
-    resetWorkflowDisplay();
     try {
       const started = await startMatchingWorkflow(selectedJobId, limit, choice);
+      // 后端接受新任务后再收起旧名单。预览失效、网络异常时仍可核对之前的结果。
+      resetWorkflowDisplay();
       setSavedWorkflowThreadId("");
       setWorkflowThreadId(started.thread_id);
       setWorkflowStatus(started.status);
@@ -294,11 +325,18 @@ export default function MatchingPage() {
     try {
       const response = await getMatchingWorkflowState(threadId);
       if (response.status === "not_found") {
-        window.localStorage.removeItem(`hireflow-workflow:${jobId}`);
-        setSavedWorkflowThreadId("");
-        throw new Error("上次任务已经不存在，请开始新匹配");
+        if (window.localStorage.getItem(`hireflow-workflow:${jobId}`) === threadId) {
+          window.localStorage.removeItem(`hireflow-workflow:${jobId}`);
+          setSavedWorkflowThreadId("");
+        }
+        if (nextVersion === threadId) {
+          window.sessionStorage.removeItem("hireflow-next:" + workflowThreadId);
+          setNextVersion("");
+        }
+        throw new Error("未找到这版名单，其他版本仍可使用。");
       }
 
+      if (response.job_id && response.job_id !== jobId) throw new Error("这份名单属于其他岗位。");
       setWorkflowThreadId(threadId);
       if (response.progress) setWorkflowProgress(response.progress);
       if (response.status === "queued" || response.status === "running") {
@@ -313,6 +351,7 @@ export default function MatchingPage() {
       } else {
         applyWorkflowResponse(response);
       }
+      window.localStorage.setItem(`hireflow-workflow:${jobId}`, threadId);
       setSavedWorkflowThreadId("");
     } catch (e: any) {
       if (e?.name !== "AbortError") setError(e.message);
@@ -329,7 +368,7 @@ export default function MatchingPage() {
 
   /** 从当前 interrupt 恢复工作流；证据处理和最终排名审核都复用此函数。 */
   async function continueWorkflow(
-    action: AgentInterventionAction | "approve_shortlist" | "reject" | "modify",
+    action: AgentInterventionAction | "approve_shortlist" | "modify",
     selectedIds: string[] = [],
   ) {
     if (!workflowThreadId || matchLock.current) return;
@@ -395,6 +434,9 @@ export default function MatchingPage() {
   const job = available.find(j => j.job_id === selectedJobId);
   const ready = candidates.filter(c => c.has_profile || c.profile).length;
   const viewing = visibleRanked.length > 0;
+  const budget = limit ? Math.min(ready, Math.max(15, limit * 3)) : ready;
+  const groups = scoredGroups(pipelineStats.screening?.duplicate_groups, results);
+  const allRanked = ranked.map(r => r.candidate_id);
   // 常用岗位较少时直接展示选择项；岗位很多时仍用原生选择器以节省空间。
   const showChoices = !viewing && available.length > 0 && available.length <= 8;
   const pending = workflowStatus === "pending_review";
@@ -419,7 +461,7 @@ export default function MatchingPage() {
         </div>
         <div className={traceStyles.actions}>
           {viewing && <button className="btn" disabled={matching} aria-expanded={adjusting} onClick={() => setAdjusting(!adjusting)}>
-            {adjusting ? "收起匹配条件" : "调整匹配条件"}
+            {adjusting ? "收起设置" : "新匹配设置"}
           </button>}
           {hasTrace && <AgentTracePanel
             key={workflowThreadId}
@@ -439,6 +481,10 @@ export default function MatchingPage() {
       {error && <ErrorMessage message={error} />}
       {available.length > 0 && (!viewing || adjusting) && (
         <section className={viewing ? "surface p-5" : "surface setup-match"}>
+          {viewing && <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p className="text-slate-600">新匹配会按最新简历重新检索和评分。只查看已评分的人或换排序，可用「调整排名」。</p>
+            {job && <button className="text-action" disabled={matching} onClick={() => calibrate(job.job_id)}>校准岗位条件</button>}
+          </div>}
           {!viewing && <div className="match-step"><h2>{showChoices ? "选择岗位" : "匹配条件"}</h2>
             <span>{ready} 份简历可参与匹配</span></div>}
           {showChoices && <div className="job-options" role="group" aria-label="选择岗位">
@@ -473,7 +519,10 @@ export default function MatchingPage() {
             </LoadingButton>}
             </div>
           </div>
-          {job && !matching && !viewing && job.screening_count != null && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          {job && !!ready && !matching && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-slate-600">默认详细评分 <b>{budget}</b> 人{limit ? "，显示前 " + Math.min(limit, ready) + " 人" : "，显示全部"}。{ready > limit && limit > 0 ? "可在初筛复查中减少评分人数。" : "可在初筛复查中核对相同正文。"}</span>
+          </div>}
+          {job && !matching && !viewing && job.screening_count != null && <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             {job.screening_count ? <span className="text-slate-500">{job.screening_count} 项条件参与初筛</span> :
               <span className="text-amber-800">还没有必备或加分项。可以补充条件，或选“全部”核对每份简历。</span>}
             <button className="text-action" onClick={() => calibrate(job.job_id)}>校准条件</button>
@@ -499,8 +548,9 @@ export default function MatchingPage() {
           void listJobs().then(setJobs).catch(() => setError("条件已保存，请刷新岗位列表。"));
         }} />}
       {reviewingPool && job && <ScreeningReview key={selectedJobId + ":" + limit}
-        jobId={selectedJobId} limit={limit} onClose={() => setReviewingPool(false)}
-        onStart={choice => { setReviewingPool(false); void handleMatch(choice); }} />}
+        jobId={selectedJobId} limit={limit} initialQuery={screenQuery}
+        onClose={() => { setReviewingPool(false); setScreenQuery(""); }}
+        onStart={choice => { setReviewingPool(false); setScreenQuery(""); void handleMatch(choice); }} />}
 
       {/* 匹配进度提示 */}
       {matching && (
@@ -542,13 +592,20 @@ export default function MatchingPage() {
           </div>
         </div>
       )}
+      {/* 名单与弹窗是同级元素，必须区分标识，防止应用新版本后上一版留在页面上。 */}
       {viewing && (
-        <MatchResults key={workflowThreadId} jobId={selectedJobId} threadId={workflowThreadId}
+        <MatchResults key={"ranking:" + workflowThreadId} jobId={selectedJobId} threadId={workflowThreadId}
           focusId={currentId || ""} onFocusCandidate={setFocusId}
           names={nameMap} ranked={visibleRanked} results={results} selected={reviewCandidateIds}
           pending={pending} completed={completed} busy={matching} onToggle={toggleReviewCandidate}
-          onConfirm={handleApproveRanking} onReject={() => continueWorkflow("reject")} />
+          onConfirm={handleApproveRanking} onReview={() => setShowOrder(true)} review={review}
+          groups={groups} allRanked={allRanked} nextVersion={nextVersion} onVersion={id => void restoreWorkflowById(id, selectedJobId)} />
       )}
+      {showOrder && viewing && <ReviewOrder key={"order:" + workflowThreadId}
+        threadId={workflowThreadId} names={nameMap} results={results} groups={groups} prior={allRanked}
+        previous={review} selected={reviewCandidateIds} initialLimit={originalLimit} completed={completed}
+        poolSize={pipelineStats.total_in_db} onScreen={q => { setShowOrder(false); setScreenQuery(q); setReviewingPool(true); }}
+        onClose={() => setShowOrder(false)} onApplied={showReordered} />}
       {!matching && !viewing && !agentInterventions.length && !savedWorkflowThreadId && !error && (
         !available.length || !ready ? (
           <section className="surface p-8 text-center">
