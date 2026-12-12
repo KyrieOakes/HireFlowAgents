@@ -29,6 +29,10 @@ _CLAUSE = re.compile(r"[，,。；;、\n]|但(?:是)?|不过")
 # 求职意向、课程名、浏览器请求头和监控代理都不能当作智能体经历。
 _AGENT_UNRELATED = re.compile(r"求职意向|意向岗位|职业目标|期望岗位|求职目标|计划从事|希望从事|课程名称|"
                               r"user[- ]?$|(?:监控|采集|运维|代理|日志)\s*$", re.I)
+# 校招里的课程项目也可能有实际开发工作。单列“未上线”不能抹掉已实现的项目，也不能反过来证明生产经验。
+_AGENT_WORK = re.compile(r"负责|开发|搭建|设计|实现|交付|优化|主导|构建|落地|维护|做过|参与了|承担|built|implemented|developed", re.I)
+_AGENT_LEARNING = re.compile(r"仅了解|仅学习|入门练习|尚在学习|学习中|未参与|没有参与|从未参与|未实际开发|"
+                             r"(?:计划|希望|准备|拟|未|没有|没)(?:独立)?(?:实现|构建|开发|搭建|设计|负责|维护)")
 _AGENT_NOUN = re.compile(r"(?:agents?|智能体)\s*(?:应用)?开发(?:工程师|岗位|方向|职位|经验|技术|技能|实习生)?", re.I)
 
 
@@ -89,7 +93,14 @@ def _find_single(label: str, skills: list[str], lines: list[str], *, agent_work:
                 yes = yes or excerpt
                 # “Agent 开发”本身可能只是方向，不能因名词里含有“开发”两字就推断做过项目。
                 context = _AGENT_NOUN.sub("", excerpt) if agent_work else excerpt
-                if _ACTION.search(context) and not _COURSE.search(excerpt):
+                if agent_work:
+                    # 有开发动作才视作项目线索。仅上线或部署的明确记录也可保留，但不能用否定句凑数。
+                    implemented = _AGENT_WORK.search(context) and not _AGENT_LEARNING.search(excerpt)
+                    deployed = (re.search(r"上线|部署|发布", context) and not _COURSE.search(excerpt)
+                                and not re.search(r"(?:没|没有|未|准备|计划|希望).{0,5}(?:上线|部署|发布)", context))
+                    if implemented or deployed:
+                        action = action or excerpt
+                elif _ACTION.search(context) and not _COURSE.search(excerpt):
                     action = action or excerpt
     if no and yes:
         return Signal("unknown", no)
@@ -116,6 +127,8 @@ def _find(label: str, skills: list[str], lines: list[str]) -> Signal:
     if mode == "project":
         # 经历类条件不能用仅列名的技能标签推断。保留“待核实”，方便人工继续问。
         found = [(term, hit) for term, hit in found if hit.kind == "project"]
+        if found and denied:
+            return Signal("unknown", denied[0].excerpt)
     if mode == "all" and len(found) != len(checks):
         return Signal("negative" if denied else "unknown", denied[0].excerpt if denied else "")
     if found:
